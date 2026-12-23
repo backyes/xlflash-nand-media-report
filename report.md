@@ -26,7 +26,7 @@
 
 图 1 展示了 2008–2027 年间 SSD 整盘/接口带宽的“剪刀差”以及介质/整盘读时延的“双轨分叉”演进曲线：
 
-![][image1]
+![图 1：SSD 与 Flash 带宽剪刀差与读时延双轨分叉演进曲线](figures/fig1_bandwidth_latency.png)
 
 **主机/接口狂飙与阵列写吞吐的“剪刀差”：**
 
@@ -40,7 +40,7 @@
 
 图 2 进一步对比了同期单盘随机读 IOPS 拐点跃迁、3D 堆叠层数攀升，以及原生寿命“V 型企稳”与物理擦除块“128 倍膨胀”的隐性代价：
 
-![][image2]
+![图 2：单盘 IOPS 拐点跃迁、3D 堆叠与寿命企稳 vs 擦除块膨胀曲线](figures/fig2_iops_endurance.png)
 
 **IOPS 与 3D 堆叠——从“4KB 块存储”向“512B AI 显存扩展”跃迁：**
 
@@ -141,7 +141,7 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 图 3 基于 Kioxia 在 IEEE ISSCC/JSSC 2020 发表的 96 层 XL-FLASH 论文（Kouchi et al., tR \= 4 µs, tPROG \= 75 µs）及 2026 年第 3 代 CBA 技术披露，直观对比了主流 3D TLC、pSLC 与 XL-FLASH 在 tR 四阶段的耗时压缩以及六大硬件降延杠杆：
 
-![][image3]
+![图 3：一次 NAND 读操作四阶段拆解与 XL-FLASH 底层降延机制](figures/fig1_tr_mechanism.png)
 
 ### **3.2 六大底层硬件降延机制**
 
@@ -176,7 +176,7 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 从芯片级物理时序跨越到系统级实测，一次无队列冲突（QD1）、无读重试的 4KB 随机 I/O 请求，其端到端基础时延由四个串联环节构成：（1）主机软件栈与互联总线（Host \+ PCIe/NVMe 或 内存控制器）——Linux 内核中断路径常规耗时 12–18 µs，切换至 SPDK / io_uring IOPOLL 轮询模式可压至 3–5 µs（其中 PCIe Gen5 x4 传输 4KB 仅需 \~0.5–1 µs）；（2）SSD 主控前端解析、L2P 映射查表与 ECC 编解码——随介质纠错强度从 3–6 µs（Optane / XL-FLASH 轻量硬判决）递增至 14–25 µs（TLC/QLC 高强度 LDPC）；（3）NAND 通道总线传输（tDMA）——按 4.8 GT/s 传 4KB 仅需 0.85 µs，传统低速工控 SLC 则需 2.5–10 µs；（4）介质本体物理操作（读感应 tR 或写编程 tPROG）。图 4 直观对比了从 HBM/DRAM 到高密 QLC 各形态在 4KB 读路径上的四段占比迁移，以及 4KB 写路径上“前台 PLP 缓存 ACK 假象”与“后端真实介质落盘”的巨大落差：
 
-![][image4]
+![图 4：各介质形态单次 4KB 请求基础时延拆解](figures/fig_4k_breakdown.png)
 
 表 5 综合汇总了八大介质形态完成一次 4KB 读/写请求的基础时延、端到端四段构成、主导瓶颈及各自在存储架构中的核心特长与短板：
 
@@ -225,7 +225,7 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 对比各厂商规格书（Datasheet）与第三方稳态测试时，必须警惕三类“口径陷阱”：（1）队列深度与负载均衡度——厂商通常标称 QD1 或轻负载纯读的 P99，而生产盘常运行在 OIO 32–512 的高并发状态；（2）纯读 vs. 混合稳态——一旦引入 10%–30% 随机写与后台垃圾回收（GC），主流 TLC 盘的读 P99.9 会瞬间劣化 6–12 倍；（3）“写比读快”的 PLP 缓存假象——企业盘在 QD1–QD16 下测得 6–20 µs 的 4K 写 P99.9，本质上仅反映数据写入掉电保护（PLP）DRAM 缓存即返回 ACK 的耗时；一旦持续写入达到稳态刷盘上限，写 P99.9 会断崖式跳涨至 1–5+ ms。图 5 汇总了 2025–2026 年各梯队商业 SSD 的 P99.9 实测水位与单次读请求的时延预算阶梯：
 
-![][image5]
+![图 5：商业企业级 SSD 长尾时延行业水位与 P99.9 预算拆解](figures/fig5_tail_latency.png)
 
 表 7 进一步整理了 2025–2026 年主流商用企业级 SSD 在纯随机读、70/30 混合读及稳态随机写场景下的公开规格与独立实验室（ServeTheHome、Tom's Hardware 及原厂白皮书）长尾实测数据：
 
@@ -280,7 +280,7 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 因此，本节同时给出两类口径：（1）跨周期相对稳定的“相对主流 TLC 的结构性成本倍率”，由每 Cell 比特数、单 Die 容量与外围电路面积占比决定；（2）2026 年 12 月的绝对价格锚点，并严格区分“裸片/Die 合约成本”与“企业级整盘/模组采购价”（后者额外包含主控、DRAM 缓存、掉电保护、OP 冗余与小批量溢价）。图 6 汇总了各形态的单位成本区间以及“成本–时延”帕累托边界：
 
-![][image6]
+![图 6：各形态单位成本预估与成本-时延帕累托边界](figures/fig4_cost_latency.png)
 
 ### **6.2 结构性成本倍率：比特密度与外围面积的双重“税”**
 
@@ -320,58 +320,111 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 随着大语言模型（LLM）向百万 Token 长上下文、多轮 Agentic 工作流、稀疏注意力（Sparse Attention）与十亿级向量 RAG 演进，模型权重、KV Cache 与知识库全面突破 GPU HBM 与主机 DRAM 的容量天花板，大规模下沉至 NAND 闪存层级。2024–2026 年间，FAST、SOSP、OSDI、MICRO、HPCA、ACL 等顶会及预印本涌现出大量面向“大模型 \+ NAND/SSD”的系统与体系结构研究。图 7 汇总了大模型负载映射到 NAND 闪存的四维学术研究全景与代表论文矩阵：
 
-![][image7]
+![图 7：大模型负载映射到 NAND 闪存的四维学术研究全景](figures/fig7_llm_nand_landscape.png)
 
 ### **7.1 问题机理：为什么大模型推理与 RAG 检索极易引爆 NAND 尾时延**
 
 在传统数据库之外，大模型推理（TTFT 首字时延 / TPOT 字间时延 SLO）与 RAG 检索对 NAND 长尾时延提出了全新的挑战。当 KV Cache 或向量索引卸载到 SSD 后，负载特征会同时触发三类尾时延放大器：（1）粒度错配放大——稀疏注意力与 PagedAttention 仅需读取少量被选中的 Token 块（常不足 4KB），但在 16KB 物理页、大并发队列的 SSD 上会退化为海量碎散随机读；（2）多轮 Agentic 读写互扰——Agentic 负载的读流量常为写流量的数十倍，但并发 KV 落盘写入与后台 GC 会争抢 SSD 内部通道与 Die，实测导致 SSD 读带宽骤降近 60%，直接拉爆 Append-Prefill 阶段的尾时延；（3）RAG 两阶段串行叠加——磁盘向量图检索（多跳随机读）结束后再串行发起数百至数千篇 Top-K 原文随机读，在工业级大 K（K \= 100–3,000）场景下使端到端尾时延成倍恶化。
 
-### **7.2 典型代表论文深度剖析**
+### **7.2 典型代表论文算法、公式与实验复现级深挖**
 
-* **SolidAttention（USENIX FAST '26，Zheng et al.，上海交大 IPADS）—— 端侧受限内存下的低时延 SSD 稀疏 KV 推理 \[17\]：**面向 128K 长上下文下 8B 模型仅 KV Cache 即需 16+ GB、远超端侧 DRAM/VRAM 的现实困境，论文精准诊断出“稀疏注意力细粒度 Token 访问与 SSD 粗粒度块 I/O 之间的结构性错配”。其提出三项核心协同机制：（a）Token 级 K/V 交错合并布局（Consolidation），把同一 Token 的 Key/Value 物理交错紧凑存储以拉满单次 SSD 读有效带宽；（b）利用相邻解码迭代间稀疏块选择的高度相似性实施跨步预取（Prefetcher），将 SSD 读时延移出解码关键路径；（c）基于微任务与 DAG 的异步调度器，精细重叠 GPU 计算与 SSD I/O。在消费级 GPU/iGPU 实测中，128K 上下文下实现最高 3.1× 推理加速、98% 的 KV 内存占用削减及 46% 能效提升。  
-* **Janus（arXiv:2609.36938，2026）—— 面向多轮 Agentic 负载的 SSD 稀疏 KV 存储系统 \[18\]：**聚焦 SWE-Bench-Pro、Terminal-Bench 等长程多轮 Agentic 编程/推理任务及 DeepSeek 稀疏注意力（DSA），首次系统量化了 SSD 上稀疏 KV 的两大 I/O 病灶：PagedAttention 造成的非连续写入碎片 \+ 稀疏索引导致的零散随机读，以及并发写使 SSD 读带宽恶化近 60% 的严重读写干扰。Janus 通过基于索引预测的稀疏 KV 提前预取与读写路径解耦调度，显著压缩了多轮追加预填充（Append-Prefill）阶段的长尾卡顿，性能大幅超越全量加载的 LMCache 与 GPU 直连 SSD 基线 Tutti。  
-* **Mooncake（USENIX FAST '25 最佳论文，Qin et al.，月之暗面 & 清华大学）—— 以 KVCache 为中心的 PD 分离与多级存储池 \[19\]：**针对云端高并发长上下文推理的 TTFT 与 TBT（Time-Between-Tokens）尾时延违约问题，Mooncake 打破计算中心范式，将集群内空闲 CPU DRAM 与本地 NVMe SSD 统一池化为分布式 KVCache 存储层（Mooncake Store），并通过预填充/解码（PD）分离与基于预测的过载早期拒绝（Early Rejection）机制，防止突发长上下文请求压垮存储与 HBM 队列，在真实生产流量下大幅提升满足严苛延迟 SLO 的有效吞吐（Goodput）。  
-* **PipeANN / OdinANN（OSDI '25 / '26）与 ConStore（arXiv:2610.21676，2026）—— RAG 磁盘向量检索与正文抓取的尾时延协同 \[20\]：**面向大模型 RAG 外部知识库，图索引系统（DiskANN → PipeANN / OdinANN）通过流水线化束搜索（Beam Search）与动态更新隔离，压低多跳 SSD 向量搜索本身的 P99 时延；但 ConStore 进一步揭示：当工业级 RAG 检索规模扩展至 K \= 100–3,000（供给重排模型）时，紧随其后的正文随机读（Content Fetch）耗时已追平甚至超过向量检索本身。ConStore 提出投机式内联内容预取（SICP，在 DiskANN/SPANN 迭代收敛过程中监听候选队列稳定性并并发预取正文）与共检索感知分段布局（RPAG \+ GCF），在不改变最终 Top-K 精度的前提下，在 1 亿至 10 亿向量规模上将 DiskANN 端到端检索时延降低最高 48%、SPANN 降低 25%。
+#### **7.2.1 SolidAttention（USENIX FAST '26，Zheng et al.，上海交大 IPADS）\[17\]**
+
+* **① 核心问题与数学建模：**针对消费级 PC（仅 8–16 GB DRAM、6–8 GB 显存）运行 128K 长上下文推理时，8B 模型单 KV Cache 即占 16+ GB（超权重 4×）的困境，论文将动态稀疏注意力卸载到 SSD 时的端到端时延拆解为“块选择 \+ 散点随机读 \+ 注意力计算”：传统动态稀疏（Quest/InfLLM）按上下文将 KV 切块并提取代表向量，解码时选 Top-k 块（Score_b \= q · id_b），但 K、V 分离存储导致单次读取粒度减半、I/O 次数翻倍，且增大逻辑块尺寸会直接劣化模型精度。  
+* **② 算法流程与微架构机制：**三大软硬协同机制：（a）零开销 Token 级 K/V 交错合并（Consolidation）——在模型初始化阶段直接预拼接权重矩阵 W_KV \= Concat(W_K, W_V)，通过单次矩阵乘法直接生成 Token 级交错排列的 \[K_t, V_t\] 连续布局，免去运行时重排开销，在不改变块内 Token 数（零精度损失）的前提下将单次 SSD 传输粒度翻倍、I/O 请求数减半；（b）投机式跨步预取器（Speculative Prefetcher）——利用相邻解码迭代间 Top-k 稀疏块集合的高度重合性，提前异步触发下一轮高概率 KV 块的 SSD 读取；（c）SSD 感知微任务 DAG 调度器——将层内计算与异步磁盘读取拆解为细粒度微任务节点，按数据依赖图精细重叠 GPU 计算与 SSD I/O。  
+* **③ 实验环境与复现配置：**代码规模约 25K 行 C++/CUDA，基于 llama.cpp 实现；复现硬件覆盖消费级独显（NVIDIA RTX 4070）与核显（Intel Arc iGPU）及主流 NVMe SSD；评测 8B 级模型在最高 128K 上下文长度下的单并发交互式服务，对比 llama.cpp（全内存/换页）与基于批处理隐藏时延的 FlexGen。  
+* **④ 关键消融结果与适用边界：**在 128K 上下文下实现最高 3.1× 解码加速、98% 的 KV 内存占用削减与 46% 能效提升。局限性在于其预取高度依赖相邻解码步的注意力局部性，若遇极端上下文跳转（如多文档随机问答），预取命中率下降会重新暴露部分 SSD 读时延。
+
+#### **7.2.2 Janus（arXiv:2609.36938，He et al.，上海交大 & Infrawaves，2026）\[18\]**
+
+* **① 核心问题与数学建模：**针对多轮 Agentic 工作流（长历史 P \= 70K–375K、中长追加查询 L \= 1K–22K、短输出 O \= 200–1K）的稀疏注意力模型（DeepSeek-V4 / GLM-5.2），论文量化揭示了两大定律：① Append-Prefill 阶段吃掉 \~99% 的历史 SSD KV 读取（随后数百步 Decode 几乎全命中 HBM）；② 多轮重复检索造成累计读/写放大达 3.9–23.5×，且并发 SSD 写会令读带宽暴跌近 60%。常规精确稀疏选择表示为式 (1)：S_t^(ℓ) \= Idx^(ℓ)(h_t^(ℓ), {z_s^(ℓ)}\_{s∈⟦P⟧}; k)，必须等层 ℓ 索引器算完才能读盘，导致 SSD 读直接卡在关键路径（占 Append-Prefill 耗时 \>30%）。  
+* **② 算法流程与微架构机制：**四大无损协同算法：（a）免训练前瞻预测（式 2）——提前 d 层复用目标层索引器，用早期隐状态预测：Ŝ\_t^(ℓ) \= Idx^(ℓ)(h_t^(ℓ−d), {z_s^(ℓ)}\_{s=1}^P; k)，取并集 Ŝ^(ℓ) \= ⋃\_t Ŝ\_t^(ℓ) 立即预取，到达层 ℓ 后仅对漏检差集 S^(ℓ) \\ Ŝ^(ℓ) 发纠偏读（Corrective Read），严格保证输出比特级无损；按模型结构对齐预测距离（DeepSeek-V4 稀密交替取 d \= 2，GLM-5.2 IndexShare 取 d \= 4），实测 Recall \> 96%（仅 \<4% 留关键路径）、冗余 \< 5–10%；（b）无同步并行预测（式 3）——按历史分片 C_n 切分到 N 张 GPU，各卡独立求局部 Top-(k/N)：Ŝ\_t^(ℓ,n) \= Idx^(ℓ)(h_t^(ℓ−d), {z_s^(ℓ)}\_{s∈C_n}; k/N) 并直接本地发 SSD 预取，彻底消除跨卡同步，预测加速 2.3–2.8×；（c）尽力读合并（Best-Effort Read Packing）+ CPU 辅助写合并（仅需 16 GiB CPU 缓冲即支撑 1.6T 模型，将 PagedAttention 散页按 Token 序整理为大块顺序写）；（d）阶段感知写限流（Phase-Aware Write Capping）——将后台写切为 256 MB 块，探测到在途 SSD 读时将单盘写带宽封顶在 512 MB/s，立刻挽回 \~90% 的满速读带宽。  
+* **③ 实验环境与复现配置：**44K 行 Python \+ C++/CUDA，集成 vLLM 后端与 Tutti GPU 直连 NVMe（SQ/CQ 门铃）；实机配置为 8× NVIDIA H200（141 GB HBM，900 GB/s NVLink）+ 1 TB DRAM（实验中严格限制仅用 16 GB 缓冲）+ 8× KIOXIA CD8P-R 7.68 TB PCIe 5.0 SSD；模型覆盖 DeepSeek-V4-Flash（284B）、DeepSeek-V4-Pro（1.6T）、GLM-5.2（753B），均用 FP8 存权重/KV、FP4 存索引键；数据集为 SWE-Bench-Pro、Terminal-Bench 及工业界真实 Agentic 轨迹，基线对比 LMCache 与 Tutti。  
+* **④ 关键消融结果与适用边界：**将暴露在关键路径的 SSD I/O 压缩至 Append-Prefill 总耗时的 \< 6.5%，端到端 TTFT 较 LMCache/Tutti 加速 1.57–3.69×（均值 1.22–1.85×），同时解码效率零损失。局限性在于依赖模型原生内置轻量 Indexer，对稠密全注意力模型不直接适用。
+
+#### **7.2.3 Mooncake（USENIX FAST '25 Best Paper，Qin et al.，月之暗面 & 清华大学）\[19\]**
+
+* **① 核心问题与数学建模：**构建长上下文 Prefill 算力模型：FLOPs_prefill \= 2·P_lin·n \+ 2·L·d·n²（以 70B 模型 80 层、d \= 8192 计，二次项与线性项在 n ≈ 104,446 Token 处交叉），同时定义显存占用代价 S·T（空间 × 驻留时长）。商业 SLO 合同同时约束 P90 TTFT ≤ 10× 空载基线与 P90 TBT ≤ 5× 空载基线，任一违约即计为零有效吞吐（Goodput \= 0）。若仅在解码池入口做局部拒绝，过载请求白白耗尽 Prefill 算力；而朴素早期拒绝因 Prefill 到 Decode 的时延滞后，会诱发长达 20 分钟的集群反相负载剧烈振荡。  
+* **② 算法流程与微架构机制：**（a）KVCache 中心 PD 分离与池化存储（Mooncake Store）——将集群各节点空闲 CPU DRAM、本地 NVMe SSD 与 RDMA 网卡整合为统一分布式缓存池，采用逐层异步预取与落盘（Layer-wise Streaming）将 KV 及时移出 HBM 以最小化 S·T；（b）Conductor 缓存感知调度（Algorithm 1）——对每个 Prefill 节点估算总 TTFT \= T_queue \+ T_transfer \+ T_prefill，综合前缀命中率与队列长度选出满足 TTFT SLO 的最短节点，并基于启发式自动复制热点 KV 块；（c）基于系统级预测的早期拒绝（Prediction-Based Early Rejection）——不预测易失准的单请求输出长度，而是假设解码请求平均持续时间 t_d，预测当前请求在未来时刻 t 完成 Prefill 时的全池解码负载（当前解码数 \+ t 前将完工的在途 Prefill 数 − 超过 t_d 的将结束解码数），折算预期 TBT 与阈值 l_tbt 比对，超限则直接在入口返回 HTTP 429。  
+* **③ 实验环境与复现配置：**实验集群包含 8 台 Prefill 实例 \+ 8 台 Decode 实例（另有 20 节点振荡观测与千卡级 NVIDIA A800/H800 生产部署，日处理超 1,000 亿 Token）；基准模型架构对标 LLaMA2-70B 级；回放 23,000 条真实 Kimi 长上下文请求轨迹（并以 2× 速率重放构造持续过载），对比随机路由、负载均衡路由、无早期拒绝及朴素早期拒绝。  
+* **④ 关键消融结果与适用边界：**过载压测中，总拒绝请求数由基线 4,183 条 → 朴素早期拒绝 3,771 条 → 预测式早期拒绝 3,589 条，成功抹平反相振荡；实测长上下文有效请求容量提升 59%–498%（特定模拟场景最高 \+525%），生产集群上 A800 与 H800 有效承载量分别提升 115% 与 107%。
+
+#### **7.2.4 PipeANN / OdinANN（OSDI '25 / '26）与 ConStore（arXiv:2610.21676，Zhuang et al.，2026）\[20\]**
+
+* **① 核心问题与数学建模：**针对大模型 RAG 磁盘向量检索，现有研究多只优化小 K（K \= 10）向量图搜索（如 PipeANN 将 DiskANN 束搜索流水线化、OdinANN 稳控动态更新尾时延），但工业级 RAG/重排链路需召回 K \= 100–3,000 篇候选文档。ConStore 剖面分析发现：大 K 下两阶段时延 T_total \= T_ANN(K) \+ T_fetch(K) 均随 K 近似线性增长，紧随其后的正文随机读 T_fetch(K) 已追平甚至超过向量检索本身，且文档按插入序存储导致共检索正文散落全盘、无法合并 I/O。  
+* **② 算法流程与微架构机制：**双正交优化引擎：（a）投机式内联内容预取（SICP）——将 DiskANN 图跳步与 SPANN 倒排簇扫描统一抽象为渐进式候选队列演化，通过零侵入只读回调在搜索过程中定期广播候选快照，后台工作线程检测头部候选稳定性并在有界 I/O 预算内提前并发预取其正文，完全重叠检索与正文读且 100% 保持最终 Top-K 精确一致；（b）共检索感知布局与分组读取（RPAG \+ WASR \+ GCF）——基于历史查询日志将高频共检索文档聚合进连续段（CCS Segment），用仅 8B/文档的紧凑数组 doc_map 实现 O(1) 段偏移寻址（内存仅占索引 \~1%），配合组读（GCF）将多篇散读合并为页对齐批量读，并在负载漂移时按有界重写预算自适应重组（WASR）。  
+* **③ 实验环境与复现配置：**复现平台：双路 Intel Xeon Gold 6230N（40 核）+ 251 GiB DRAM \+ 1.6 TB Intel NVMe SSD；RAG 语料库采用 Wikipedia DPR（2,100 万 1KB 段落，768 维向量）与三大两跳问答集（2WikiMultihopQA 12,576 题、HotpotQA 7,405 题、MuSiQue 2,417 题）；大规模扩展测试覆盖 BIGANN SIFT100M 与 SIFT1B（10 亿向量），Recall@K \= 0.90/0.95/0.99，K ∈ \[10, 1600\]。  
+* **④ 关键消融结果与适用边界：**跨多跳 QA 负载，ConStore 较最优逐文档读基线将端到端检索时延在 DiskANN 上降低 4%–48%（仅 RPAG 布局降 18%）、在 SPANN 上降最高 25%；在 SIFT100M/1B（Recall 0.90/0.95）上仅靠 SICP 重叠预取即可将 DiskANN 时延压降 40%–42%。局限性：当召回目标严苛至 Recall 0.99（如 SPANN 极度受限于搜索阶段）时，重叠收益收缩至 6%–11%。
 
 ### **7.3 横向对比与研究洞察**
 
 表 10 系统对比了大模型负载下治理 NAND 长尾时延的四类代表性学术工作：
 
-| 代表论文与来源 | 目标大模型负载 | 识别的 NAND 长尾根因 | 核心系统与软硬协同机制 | 核心量化成效 |
+| 代表论文与来源 | 目标大模型负载 | 识别的 NAND 长尾根因 | 核心算法/公式与系统机制 | 复现平台与核心量化成效 |
 | ----- | ----- | ----- | ----- | ----- |
-| SolidAttention (USENIX FAST '26) | 128K 长上下文稀疏 KV 端侧推理 | 细粒度 Token 读与 SSD 粗粒度页错配；GPU 同步等待 SSD I/O | Token 级 K/V 交错合并 \+ 跨步相似性预取 \+ 微任务 DAG 重叠调度 | 128K 上下文提速最高 3.1×；KV 内存降 98%；能效 \+46% |
-| Janus (arXiv 2026\) | 多轮 Agentic（SWE-Bench）+ 稀疏注意 KV | PagedAttention 非连续写 \+ 稀疏散点读；并发写致读带宽暴跌 \~60% | 索引预测驱动稀疏 KV 预取 \+ 读写干扰隔离调度 | 大幅压低 Append-Prefill 尾时延，显著优于 LMCache / Tutti |
-| Mooncake (USENIX FAST '25) | 云端大规模长上下文多租户 Serving | 长上下文 Prefill 挤占 Decode 队列；缓存未命中引发 TTFT 尖峰 | KVCache 中心 PD 分离 \+ DRAM/SSD 分布式池化 \+ 早期拒绝 SLO 调度 | 高载稳守 TTFT/TBT SLO，显著提升有效 Goodput |
-| PipeANN / ConStore (OSDI '25 / arXiv '26) | 十亿级向量 RAG 检索 \+ 大 K 正文加载 | 多跳图遍历随机读 \+ 大 K（100–3000）正文随机读串行叠加 | 图搜索流水线化 \+ 投机内联正文预取（SICP）+ 共检索聚合布局（RPAG） | 端到端 RAG 检索时延降 25%–48%（十亿向量规模验证） |
+| SolidAttention (USENIX FAST '26) | 128K 长上下文稀疏 KV 端侧推理（8B） | 细粒度 Token 读与 SSD 块错配；K/V 分离使读粒度减半 | 预拼接 W_KV 输出交错 K/V \+ 跨步相似性预取 \+ 微任务 DAG 调度 | RTX 4070 / Arc iGPU \+ llama.cpp；128K 提速 3.1×，KV 内存 −98% |
+| Janus (arXiv 2026\) | 多轮 Agentic（SWE-Bench）+ 稀疏 KV（284B–1.6T） | 稀疏索引阻塞预取（占 \>30%）；并发写致读带宽暴跌 \~60% | 免训练前瞻预测（d=2/4, Recall\>96%）+ 无同步 Top-(k/N) \+ 512MB/s 写限流 | 8×H200 \+ 8×CD8P-R 7.68TB；关键路径 I/O \<6.5%，TTFT 提速 1.57–3.69× |
+| Mooncake (USENIX FAST '25) | 云端大规模长上下文多租户 Serving | Prefill/Decode 抢占与反相负载振荡导致 TTFT/TBT 违约 | KVCache 中心 PD 分离 \+ DRAM/SSD 池化 \+ 系统级预测早期拒绝（t_d） | 8P+8D / 千卡 A800·H800，23K Kimi 轨迹；容量 \+59%–498%，拒绝降至 3,589 |
+| PipeANN / ConStore (OSDI '25 / arXiv '26) | 十亿级向量 RAG \+ 大 K（100–3000）正文抓取 | 多跳图遍历 \+ 大 K 散点正文读串行叠加、共检索无局部性 | 图搜索流水线 \+ 候选队列稳定度内联预取（SICP）+ 共检索分段（RPAG） | Xeon 6230N \+ 1.6TB NVMe，DPR 21M / SIFT1B；时延降 25%–48% |
 
-**第 7 节研究洞察（“算法稀疏性 ≠ 物理低时延”定律）：**大模型算法层引入稀疏注意力或向量剪枝后，逻辑读量虽骤降 80%–95%，但访存模式从大块顺序退化为 512B–4KB 零散随机读；在主流 16KB 页 3D TLC SSD 上，若再叠加并发 KV 写入，读写互扰会瞬间抹平稀疏算法红利。学术界在软件侧正沿着“合并布局 → 跨步预测预取 → 读写隔离”演进，而这与第 3 节硬件侧 Kioxia XL-FLASH Gen 3 引入 16-Plane 与 512B 原生细粒度读优化形成完美双向奔赴。
+**第 7 节研究洞察（“算法稀疏性 ≠ 物理低时延”定律）：**大模型算法层引入稀疏注意力或向量剪枝后，逻辑读量虽骤降 80%–95%，但访存模式从大块顺序退化为 512B–4KB 零散随机读；在主流 16KB 页 3D TLC SSD 上，若再叠加并发 KV 写入，读写互扰（−60% 读带宽）会瞬间抹平稀疏算法红利。学术界在软件侧正沿着“合并布局 → 跨步/前瞻预测预取 → 阶段写限流隔离”演进，而这与第 3 节硬件侧 Kioxia XL-FLASH Gen 3 引入 16-Plane 与 512B 原生细粒度读优化形成完美双向奔赴。
 
 ## **8. 大模型负载下的 NAND 学术研究（二）：读写带宽瓶颈与 I/O 放大治理**
 
 ### **8.1 问题机理：外部总线墙、16KB 读放大与训练/推理写流量洪峰**
 
-大语言模型自回归解码（Decode）阶段的算术强度极低，是典型的带宽受限（Memory-Bandwidth-Bound）负载。然而，单块 PCIe 5.0 NVMe SSD 的外部总线带宽（14.8 GB/s）与 GPU HBM3E/HBM4（3–8 TB/s）之间存在 200–500 倍的悬殊落差。更致命的是，NAND 闪存的物理访问约束会诱发严重的 I/O 放大：（1）读放大（Read Amplification）——按激活神经元、MoE 专家或稀疏注意力头读取权重/KV 时，哪怕仅需几百字节，普通 TLC NAND 也必须按 16KB 物理页整页激活感应并经总线传出 4KB–16KB；（2）写带宽与元数据放大——大模型训练期高频全量 Checkpoint（TB 级突发写）与推理期未压缩 KV 落盘，叠加小块张量逐一序列化，极易把存储链路与 SSD 写入带宽彻底打穿。
+大语言模型自回归解码（Decode）阶段的算术强度极低（INT8 单 Batch 仅约 2 FLOPs/Byte），是典型的带宽受限（Memory-Bandwidth-Bound）负载。然而，单块 PCIe 5.0 NVMe SSD 的外部总线带宽（14.8 GB/s）与 GPU HBM3E/HBM4（3–8 TB/s）之间存在 200–500 倍的悬殊落差。更致命的是，NAND 闪存的物理访问约束会诱发严重的 I/O 放大：（1）读放大（Read Amplification）——按激活神经元、MoE 专家或稀疏注意力头读取权重/KV 时，哪怕仅需几百字节，普通 TLC NAND 也必须按 16KB 物理页整页激活感应并经总线传出 4KB–16KB；（2）写带宽与元数据放大——大模型训练期高频全量 Checkpoint（TB 级突发写）与推理期未压缩 KV 落盘，叠加小块张量逐一序列化，极易把存储链路与 SSD 写入带宽彻底打穿。
 
-### **8.2 典型代表论文深度剖析**
+### **8.2 典型代表论文算法、公式与实验复现级深挖**
 
-* **LLM in a Flash（ACL '24，Alizadeh et al.，Apple）—— 闪存驻留权重推理与读放大消除 \[21\]：**针对模型权重超越 DRAM 容量 2 倍以上的端侧推理场景，论文系统建模了 NAND 闪存的顺序大块吞吐优势与小块随机读惩罚。依托前馈网络（FFN）极高的激活稀疏性，提出两项闪存感知优化：（a）滑窗复用（Windowing），在 DRAM 中保留最近几个 Token 的激活神经元以削减重复读闪存次数；（b）行列捆绑（Row-Column Bundling），将同一神经元对应的上投影行向量与下投影列向量物理相邻存储，把零散随机读合并为更大块连续读取，直接消除 NAND 随机读放大。实测使超内存大模型在 CPU 上提速 4–5×、GPU 上提速 20–25×。  
-* **PowerInfer-2（SOSP '24 / arXiv，上海交大 IPADS）—— 面向移动 UFS/NAND 闪存的神经元簇 I/O 流水线 \[22\]：**进一步将权重卸载推进至内存极度紧张的智能手机（UFS 4.0 NAND 闪存）。论文指出单神经元粒度读取会触发严重的闪存读放大与低队列利用率，因而提出以神经元簇（Neuron Cluster）为基本 I/O 调度单元，将热点神经元常驻 DRAM、冷神经元按簇通过细粒度 I/O 流水线与异构 CPU/NPU 计算并行隐藏，并引入弹性神经元缓存，首次在 12 GB 内存手机上流畅运行 47B 参数大模型。  
-* **近存/存内计算与高带宽闪存破壁 —— InstInfer \[23\]、Cambricon-LLM（MICRO '24）\[24\]、Smart-Infinity（HPCA '24）\[25\] 与 HBF-LLM（2026）\[26\]：**当软件布局优化将外部 PCIe/UFS 带宽榨干后，体系结构学界转向直接利用 NAND 阵列内部高出数倍的聚合带宽：（a）InstInfer（2024/2025）利用计算存储盘（CSD）将长上下文 Attention 计算直接卸载至盘内执行，使海量 KV 扫描留在盘内通道消化，彻底绕开 PCIe 带宽瓶颈；（b）Cambricon-LLM（MICRO '24）提出 NPU 与专用 NAND Flash 芯片紧耦合的 Chiplet 架构与硬件分块调度，赋能端侧 70B 模型高速推理；（c）Smart-Infinity（HPCA '24）面向 SSD 卸载的大模型训练场景，在真实近存处理（NSP）硬件上集成梯度压缩/解压加速器，攻克训练期参数与优化器状态交换的存储带宽墙；（d）Leveraging High-Bandwidth Flash for High-Throughput LLM Inference（arXiv:2607.10186，2026）系统评估了 16-Die TSV 堆叠的 HBF 架构如何以单栈数倍于传统 SSD 的带宽承接高吞吐大模型权重与 KV 读流。  
-* **LoomKV（arXiv:2611.32954，2026）与 AITurbo（USENIX FAST '26）—— 无损压缩与分组 I/O 治理读写放大 \[27\]：**从数据体积与协议栈双管齐下削减放大：LoomKV 在 GPU 端通过 CUDA IPC 直接对 128-Token 跨层 KV 块（TileStream 记录）实施无损编码压缩后再落盘至 DRAM/SSD，加载时由 GPU 直接解压还原原始比特，大幅压低写入 SSD 的字节量与 PCIe 搬运带宽；AITurbo（FAST '26）则针对云端 AI 训练 Checkpoint 读写与推理 KV 加载中海量小文件与元数据放大问题，设计面向 AI 任务的分组 I/O API 与透明聚合层，显著提升云存储有效吞吐。
+#### **8.2.1 LLM in a Flash（ACL '24，Alizadeh et al.，Apple）\[21\]**
+
+* **① 核心问题与数学建模：**建立闪存驻留 LLM 推理的硬件代价模型：单 Token 推理时延由闪存读取时间 T_flash \= Bytes_read / BW(chunk_size, threads) 与 DRAM 拷贝/计算时间共同决定。由于闪存随机读带宽随单次连续读块（Chunk Size）增大和多线程并发呈非线性飙升，论文明确了双目标优化：最小化读取字节数 Bytes_read \+ 最大化单次连续读块大小 chunk_size。利用 FFN 极高激活稀疏性（OPT-6.7B 达 97%，ReLU 微调后的 Falcon-7B 达 95%），可将读盘量压降一个数量级。  
+* **② 算法流程与微架构机制：**三项核心机制：（a）低秩激活预测器（Low-Rank Predictor）——前 28 层用秩 r \= 128（Falcon r \= 256）、最后 4 层用高秩 r \= 1024（r \= 1152）在线预测激活神经元（OPT 仅 5% 漏报 / 7% 误报）；（b）滑窗复用（Windowing）——在 DRAM 维护最近 w 个 Token 激活的神经元滑窗，直接复用重叠神经元削减重复读盘；（c）行列捆绑（Row-Column Bundling）+ 零碎片 DRAM 管理——将同一神经元对应的上投影列与下投影行物理捆绑存储，直接将单次闪存读块翻倍（2× chunk size）；淘汰旧神经元时将末尾元素覆写到待删槽位、新权重顺序追加至尾部，消除整块 DRAM 搬移。  
+* **③ 实验环境与复现配置：**在 Apple M1 Max（CPU / Metal GPU 后端）与 NVIDIA GPU 平台上评测 FP16 OPT-6.7B 与 ReLU-Falcon-7B，严格限定可用 DRAM 仅为模型体积的 \~50%（即运行超 DRAM 容量 2× 的模型），基线对比朴素按需加载与系统虚拟内存换页。  
+* **④ 关键消融结果与适用边界：**在 2× 超内存条件下，相比朴素闪存加载在 CPU 后端提速 4×、Apple Metal 提速 7×、NVIDIA GPU 提速 20×。局限性：在带宽更低且不支持硬件稀疏加速的移动端 UFS 闪存上，未区分冷热神经元导致热点神经元跨捆绑包重复加载，I/O 占比仍高达 76.7%（为 PowerInfer-2 所揭示）。
+
+#### **8.2.2 PowerInfer-2（SOSP '24 / arXiv:2406.06282，Xue et al.，上海交大 IPADS）\[22\]**
+
+* **① 核心问题与数学建模：**针对智能手机 LPDDR 与 UFS 4.0 闪存带宽受限及 NPU 缺乏稀疏算力的困境，论文用 Z3 求解器建立端侧异构代价模型，分解解码时延为 T_comp（Attention \+ Predictor \+ FFN 除以所选 CPU 核 FLOPS）、T_IO（(激活率 × 缓存未命中率 × 权重体积) / UFS 带宽）与 T_mem（激活权重 / 内存带宽），求解最优 CPU/NPU 核分配、线程数与热神经元缓存配额。  
+* **② 算法流程与微架构机制：**四大闪存感知创新：（a）神经元簇（Neuron Cluster）抽象与 5 级跨矩阵流水线——打破矩阵间屏障，将每个簇拆分为 Pred → GIO（读 Gate）→ GC（算 Gate）→ UDIO（读 Up/Down）→ UDC（算 Up/Down）五阶段，用多计算线程 \+ 独立 I/O 线程消除等待气泡；（b）量化两阶段 4KB+4KB 读盘——对 INT4 模型（单神经元 Gate+Up+Down 含缩放因子占 7.5KB，对齐至 8KB），实测 UFS 两次 4KB 随机读有效带宽高于单次 8KB，且结合 80% 共激活特征，先读 4KB Gate，仅当输出非零时再读 4KB Up/Down，节省 20% 无效读；（c）Prefill 顺序整层预取——利用大 Batch 下激活率逼近 99.99% 的特性，切换至快 3× 的 UFS 顺序 I/O 整层预加载并与 NPU 密集计算完全重叠。  
+* **③ 实验环境与复现配置：**在 PowerInfer 上新增 12K 行代码实现；真机评测采用 OnePlus 12（骁龙 8 Gen 3 \+ 24 GB DRAM \+ UFS 4.0）与 OnePlus Ace 2（16 GB DRAM）；模型覆盖 Bamboo-7B、Qwen2-7B、LLaMA-13B 及 TurboSparse-Mixtral-47B（47B 总参 / \~3B 激活），限定 DRAM 仅放 50%（Ace 2 放 25%）FFN 权重，并在 7–19 GB 内存梯度下压测，对比 llama.cpp、MLC-LLM 与 LLMFlash。  
+* **④ 关键消融结果与适用边界：**OnePlus 12 上较 LLMFlash 平均提速 3.84×（最高 4.63×，Prefill 最高 22.47×）、较 llama.cpp 平均提速 24.6×（最高 27.8×），关键路径 I/O 占比从 LLMFlash 的 76.7% 压降至 13.7%；首次在手机端以 11.68 tokens/s 运行 47B 模型（即便仅剩 7 GB 可用内存仍达 2.13 tokens/s）。消融显示 47B 模型平均缓存未命中率仅 3.5%，但 P99 未命中率飙升至 18.9%，导致 P99 解码时延较均值慢 40.9%。
+
+#### **8.2.3 InstInfer（arXiv:2409.04992 / HPCA，Pan et al.，北大 & 华为云 & 华科）\[23\]**
+
+* **① 核心问题与数学建模：**建立离线长上下文 KV 容量与 Roofline 模型：FP16 下 KV 体积为 4·b·s·p（权重仅 2·p），OPT-13B 在 b \= 128、s \= 2K 时权重 24 GB 而 KV 高达 200 GB（FlexGen 卸载后 KV 访问占解码总耗时 98.94%）。对比 NVIDIA A6000 与 Zynq7045 FPGA CSD 的 Roofline 表明：仅解码期 Attention（Logit \+ Attend）算术强度极低且强依赖 KV 扫描，最适合卸载至 CSD 消化其数十 GB/s 的盘内闪存聚合带宽，同时使 PCIe 跨总线搬运量骤减 s/2 倍（降幅达 94.0%）。  
+* **② 算法流程与微架构机制：**（a）算法 1（SparF 闪存感知稀疏 Attention）——① 选当前查询绝对值最大的 Top-r 隐维度 i \= argtopk(|q|, r)；② 双步加载 K^⊤\_{\[:, i\]}（先按组大小 m 整页加载非全零页，再由 NFC 硬件滤波器剔除弱元素）；③ 用归一化近似得分 ŝ \= softmax(q\_{\[i\]}·K^⊤\_{\[:, i\]} / √(d_h·‖q\_{\[i\]}‖₁/‖q‖₁)) 选出 Top-k 关键 Token j 并记权和 α \= sum(ŝ\_{\[j\]})；④ 双步加载 K\_{\[j,:\]}、V\_{\[j,:\]} 并输出 out \= α·s·V\_{\[j,:\]} \+ (1−α)·v̄（平均 V 补偿被丢弃 Token）；（b）双索引 KV-FTL——鉴于 FP16 单头 128 维仅 256B（直接随机读在 4KB 页上劣化 16×），牺牲廉价闪存空间双份存储 K：Token 索引按 16 个连续 Token 拼 4KB 页跨通道条带化，隐维度索引按 2–8 维拼 1 页（覆盖 256–1K Token）；写入时将多头新 KV 聚合为整块大写入消除 WAF；（c）无文件系统 P2PDMA——GPU 与 InstCSD 通过 PCIe P2P 逐层流水线直传 KV，多 CSD 按注意力头（如 40 Heads）无依赖线性扩展。  
+* **③ 实验环境与复现配置：**真机原型基于 Daisyplus OpenSSD（Xilinx ZU17EG UltraScale+ FPGA @ 285 MHz \+ 4 核 ARM \+ 2 GB DRAM，PCIe Gen3×4）+ FlexGen 软件栈；为对齐现代多通道盘，用真机微基准校准 NVMeVirt 虚拟化平台至低成本 Xilinx Zynq7045（8 通道 × 1.4 GB/s \= 11.2 GB/s 内部带宽，对标 Samsung 980 Pro），主机配 NVIDIA A6000（48 GB），评测 OPT-13B（b \= 32/64/128，s \= 1K–4K）对比 DeepSpeed-MII 与 FlexGen。  
+* **④ 关键消融结果与适用边界：**单 GPU \+ InstCSD 相比 FlexGen SSD 卸载在长序列推理中实现最高 11.1× 吞吐提升，双步加载在首步保留 \~50% 稀疏度、经 NFC 滤波达完整稀疏度。局限性：双份存 K 带来 1.5× KV 空间开销，且 CSD 算力仍较 GPU 弱 2–3 个数量级，仅适用于解码期 Attention 而无法接管 Prefill。
+
+#### **8.2.4 Cambricon-LLM（MICRO '24，Yu et al.）\[24\] 与 Smart-Infinity（HPCA '24，Jang et al.）\[25\]**
+
+* **① 核心问题与数学建模：**Cambricon-LLM 针对端侧单 Batch 解码（INT8 下算术强度仅 AI \= 2），对比“控制器内计算”（绕开 PCIe 但仍受单通道带宽约束）与“Die 内计算”（直吃多 Die/Plane 并行带宽但逻辑面积极度受限且绕开外部 ECC）。Smart-Infinity 则瞄准 ZeRO-Infinity 类 SSD 卸载大模型训练：每次迭代需经共享 PCIe 总线双向搬运 6M 优化器状态（FP32 参数/动量/方差）与 2M 梯度，成为多盘扩展死穴。  
+* **② 算法流程与微架构机制：**Cambricon-LLM 采用 NPU \+ 专用 3D NAND Chiplet 混合封装：提出两步硬件感知分块（Hardware-Aware Tiling）——先对齐闪存页大小、通道数与芯片数确定最优 GeMV 分块形态，再利用闪存执行片内读-算的通道空闲窗口将部分权重搬至 NPU 并行算完（NPU 配 700 MB LPDDR5X 专存 KV），并嵌入轻量片上 ECC 护航推理精度。Smart-Infinity 在商用多块 Samsung SmartSSD 上构建两级机制：① SmartUpdate 将模型参数展平均匀分片至各 CSD，利用盘内独立私有 PCIe Switch 实现 SSD ↔ FPGA P2P 原地 Adam 更新，总聚合带宽随 CSD 数线性扩张；② SmartComp 由 GPU 按幅值排序筛选高幅值稀疏梯度（索引 \+ 值），经共享 PCIe 写入 CSD 后由轻量 FPGA 按索引散射解压，消除多盘写通道拥塞。  
+* **③ 实验环境与复现配置：**Cambricon-LLM 基于 SSDsim \+ SmoothQuant INT8 评测 OPT 与 LLaMA2（6.7B–70B），精度在 HellaSwag/ARC/WinoGrande 验证，对比服务器 FlexGen-DRAM/SSD 与骁龙 8 Gen 2 上 MLC-LLM。Smart-Infinity 在真实多块商用 Samsung SmartSSD 服务器上无缝集成 PyTorch（开源代码 AIS-SNU/smart-infinity），评测混合精度大模型训练对比 ZeRO-Infinity。  
+* **④ 关键消融结果与适用边界：**Cambricon-LLM 实现 70B 端侧推理 3.44 tokens/s、7B 达 36.34 tokens/s（较现有闪存卸载方案快 22–45×）。Smart-Infinity 在真实硬件上实现混合精度 LLM 训练最高 2.11× 端到端加速，且对模型层数/头数完全架构无关。
+
+#### **8.2.5 FlashAccel / HBF（arXiv:2607.10186，Wang et al.，中科院计算所）\[26\]、LoomKV（arXiv:2611.32954，Zhu et al.）\[27\] 与 AITurbo（FAST '26）\[27\]**
+
+* **① 核心问题与数学建模：**三项 2026 前沿研究分别从封装级高带宽闪存、无损位级压缩与云存储 API 攻克带宽与放大壁垒：（1）FlashAccel 揭示 HBF 落地的三大障碍：读延迟 tR \= 4 µs 较 HBM（100 ns）高 40×；欲匹配 H200 的 4.8 TB/s 带宽需 4,916 个 Plane 并发（超页 Hyper Page ≈ 19 MB），但随机 KV 放置构成“球入箱（Balls-into-Bins）”问题，100 GB KV 分布在 4,916 Plane 上使最大 Plane 负载超均值 52%，直接白白损失 52% 有效带宽；（2）LoomKV 剖析 BF16 KV 比特熵分布：高字节（符号位 \+ 7 位指数）的 Top-7 高频值占 94%、Top-14 占 99.81%，而低字节几乎不可压缩（Top-14 仅 8.21%）。  
+* **② 算法流程与微架构机制：**（a）FlashAccel 软硬协同：基于 XL-FLASH 构建 8-Die × 96-Plane SLC HBF 栈（单 Die 192 Gb、tR \= 4 µs、tPROG \= 75 µs、单栈 768 GB/s 与 192 GB 容量），每栈配置 SRAM ≥ 2 × Peak_BW × tR（每 Plane 32 KB \+ Base Die 8 MB \= 32 MB）支撑双缓冲 SramPrefetch 隐藏 4 µs 延迟；静态权重按执行序轮转跨 Plane 映射（NandMmap，降最大负载 33%）；动态 KV 采用 256 KB 块 \+ 超页 GroupWrite \+ 选择性卸载超载 Plane 至 HBM（GroupArrange，零额外 HBF 写磨损），并利用 Append-Only 特性彻底取消传统 FTL；（b）LoomKV：基于按头校准的两级 3-bit 高字节无损编码，将 BF16 KV 压缩至 70.9%（FP8 压至 85.4%–87.3%），Tier 模式通过 TileStream 直接解压回散落 GPU 页（带宽高达 1,182 GB/s，远超 nvCOMP ANS 的 182 GB/s 与 SplitZip 的 671 GB/s）并把长度回读移出关键路径，Pool 模式用 FragPack \+ 融合解码 Attention 内核直接原位读压；（c）AITurbo（FAST '26）：面向云端 AI Checkpoint 读写与 KV 加载提出分组 I/O API 与透明聚合层。  
+* **③ 实验环境与复现配置：**FlashAccel 基于扩展 LLMCompass \+ ScaleSim，对标 8× NVIDIA H200（6 栈 HBM3e，141 GB，4.8 TB/s）构建 CSI（6 HBF \+ 6 减层 HBM）与 CLI（5 HBF \+ 1 HBM）架构，评测 Qwen3-235B/480B、LLaMA3.1-405B、DeepSeek-V3-671B（LongProc 8.1K/2.5K 与 Agentic 15K/6K，50ms/100ms SLO）。LoomKV 在未修改的 vLLM \+ LMCache 上评测 Qwen3-8B/32B/30B-A3B、Qwen2.5-72B、Llama-3-8B 及 AgentX / AI IDE 轨迹。  
+* **④ 关键消融结果与适用边界：**FlashAccel（6 栈 HBF）在 100 ms SLO 下实现单 GPU 吞吐均值提升 2.54×（8×CSI 在 50/100ms 下均达 2.15×，且 8 卡 HBF 吞吐反超 16 卡 RDMA 互连 HBM 节点）、能效提升 1.93×；LoomKV 使 880 GB 外部 DRAM+SSD 达成 1,231 GB 原始容量吞吐，在 LMCache LRU 悬崖处提供 2.7–3.6× Goodput 与 1.9–3.1× TTFT 降低（且 Tier 模式输出比特级完全无损，富裕容量下开销 ≤ 2.2%）。
 
 ### **8.3 横向对比与研究洞察**
 
 表 11 总结了大模型负载下突破 NAND 读写带宽墙与治理 I/O 放大的代表性研究路线：
 
-| 代表论文与来源 | 攻克的放大/带宽瓶颈 | 系统层级 | 核心技术手段 | 核心量化成效 |
+| 代表论文与来源 | 攻克的放大/带宽瓶颈 | 核心公式 / 算法机制 | 复现硬件与模型配置 | 核心量化成效 |
 | ----- | ----- | ----- | ----- | ----- |
-| LLM in a Flash (Apple · ACL '24) | 权重随机小读放大、外部带宽受限 | 算法 \+ 存储布局 | Windowing 跨 Token 复用 \+ Row-Column Bundling 大块连续合并 | 超 DRAM 2× 模型：CPU 提速 4–5×，GPU 提速 20–25× |
-| PowerInfer-2 (SOSP '24 / arXiv) | 移动 UFS/NAND 细粒度读放大与低吞吐 | 运行时 \+ I/O 流水线 | 神经元簇级 I/O 调度 \+ 热神经元常驻 DRAM \+ CPU/NPU 计算重叠 | 12GB 内存手机流畅运行 47B 大模型 |
-| InstInfer / Cambricon-LLM (HPCA / MICRO '24) | 长上下文 KV 与 70B 权重的 PCIe 外部总线墙 | CSD 盘内 / Chiplet 近存 | CSD 盘内 Attention 计算；NPU+NAND Chiplet 紧耦合与高效分块 | 绕开主机 PCIe 墙，释放盘内/片内高聚合带宽 |
-| Smart-Infinity (HPCA '24) | SSD 卸载大模型训练的双向带宽瓶颈 | 近存处理（NSP）真实硬件 | NSP 设备端硬件辅助梯度压缩/解压与近存更新 | 显著提升 SSD 卸载训练的扩展性与端到端吞吐 |
-| HBF-LLM / LoomKV / AITurbo (FAST '26 / arXiv '26) | 外置 PCIe 带宽天花板、KV 写体积与 Checkpoint 小 I/O 放大 | 封装（HBF）+ 压缩 \+ 云存储 API | 16-Die TSV 高带宽闪存；GPU 无损 TileStream 块压缩；AI 分组 I/O API | HBF 逼近 TB/s 级读带宽；显著削减 KV/Checkpoint 读写放大 |
+| LLM in a Flash (Apple · ACL '24) | 权重随机小读放大、外部带宽受限 | 闪存代价模型 \+ 低秩预测（r=128/1024）+ Windowing \+ 行列捆绑 2× 读块 | M1 Max (CPU/Metal) & GPU；OPT-6.7B / Falcon-7B @ 50% DRAM | 2× 超内存下 CPU 4×、Metal 7×、NVIDIA GPU 20× 提速 |
+| PowerInfer-2 (SOSP '24 / arXiv) | 移动 UFS 细粒度读放大、NPU 无稀疏算力 | Z3 代价规划 \+ 5 级神经元簇流水线 \+ 4KB+4KB 两步读 \+ Prefill 顺序预取 | OnePlus 12 (24GB) / Ace 2；Mixtral-47B / Qwen2-7B @ 50% 卸载 | 47B 达 11.68 tok/s；I/O 占比 76.7%→13.7%；快 LLMFlash 3.84× |
+| InstInfer (arXiv '24 / HPCA) | 解码 Attention KV 扫描打爆 PCIe（占 98.9%） | SparF 算法（Top-r 隐维 \+ Top-k Token）+ 双索引 KV-FTL \+ P2PDMA | Daisyplus OpenSSD \+ NVMeVirt (Zynq7045 8ch) \+ A6000；OPT-13B | PCIe 搬运降 94.0%（s/2），较 FlexGen 吞吐最高提升 11.1× |
+| Cambricon-LLM / Smart-Infinity (MICRO '24 / HPCA '24) | 端侧单 Batch AI=2 带宽墙；训练 6M+2M 跨 PCIe 墙 | 两步硬件分块 \+ 片上 ECC；SmartUpdate 盘内 Adam \+ SmartComp 梯度压缩 | SSDsim（OPT/LLaMA2 70B）；真实多块 SmartSSD \+ PyTorch | 70B 端侧 3.44 tok/s（22–45×）；混合精度训练真实提速 2.11× |
+| FlashAccel / LoomKV / AITurbo (FAST '26 / arXiv '26) | HBF Plane 倾斜（−52%）；BF16 KV 体积；云 Checkpoint 放大 | 96-Plane HBF \+ 2×BW×tR SRAM 预取 \+ GroupArrange；BF16 高字节 3-bit 无损码 | LLMCompass 8×H200 (235B–671B)；vLLM+LMCache AgentX | FlashAccel 吞吐 2.54×/能效 1.93×；LoomKV 1,182 GB/s 解压、Goodput 2.7–3.6× |
 
-**第 8 节研究洞察（从“软件拼块凑整”迈向“算存融合与 TSV 扩宽”）：**学术界治理大模型 NAND 带宽瓶颈已走过两代范式：第一代（LLM in a Flash、PowerInfer-2、LoomKV）在不改硬件的前提下，通过物理布局重组、神经元簇合并与无损压缩消除读/写放大，把 PCIe/UFS 接口利用率推向物理上限；第二代（InstInfer、Cambricon-LLM、Smart-Infinity、HBF）则正视“接口永远慢于阵列内部”的剪刀差（呼应第 1.2 节），要么把计算下沉到 SSD/NAND 芯片内部，要么通过 HBF 的 TSV 垂直堆叠与 64–96 Plane 彻底重构闪存带宽形态。
+**第 8 节研究洞察（从“软件拼块凑整”迈向“算存融合与 TSV 扩宽”）：**学术界治理大模型 NAND 带宽瓶颈已清晰分化为两代范式：第一代（LLM in a Flash、PowerInfer-2、LoomKV）在不改硬件的前提下，通过物理布局重组、4KB+4KB 两步读与 BF16 高字节无损压缩消除读/写放大，把 PCIe/UFS 接口利用率推向物理上限；第二代（InstInfer、Cambricon-LLM、Smart-Infinity、FlashAccel/HBF）则正视“接口永远慢于阵列内部”的剪刀差（呼应第 1.2 节），要么把 Attention/Adam 下沉到 SSD/NAND 芯片内部，要么通过 HBF 的 96-Plane \+ TSV 垂直堆叠与超页均衡算法直接重构 GPU 显存扩展层。
 
 ## **9. 大模型负载下的 NAND 学术研究（三）：写寿命耗竭与磨损均衡治理**
 
@@ -379,25 +432,48 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 长期以来，业界普遍认为大模型推理属于“写一次权重、读千万次”的读密集负载，对 NAND 擦写寿命（P/E）并不敏感。但 2025–2026 年的多项实证论文彻底颠覆了这一假设：随着多轮对话、长程 Agentic 编码（如 Claude Code 工作流）与跨请求 Prefix 复用普及，Serving 系统为了用低廉存储容量换取昂贵 GPU Prefill 算力，正将海量动态生成的 KV Cache 持续刷入本地 SSD。一方面，生产集群单节点每日可产生 81–240 TB 的 KV 写入量；另一方面，PagedAttention 产生的碎片化小块追加（例如每生成 1K Token 触发高达 32K 次小写入）与 3D TLC 16KB 页 / 24–64 MB 大擦除块严重冲突，叠加传统 write-through / write-back 盲目落盘，导致标称 5 年质保的企业级 TLC SSD 往往在不到 1 年内即耗尽 TBW 报废。
 
-### **9.2 典型代表论文深度剖析**
+### **9.2 典型代表论文算法、公式与实验复现级深挖**
 
-* **Gandalf —— Flash Shall Not Die!（arXiv:2610.30791，2026 年 10 月）—— 首个寿命感知的注意力语义级 KV 卸载系统 \[28\]：**该论文基于 SemiAnalysis Claude Code 真实生产轨迹首次量化揭示了“KV Cache 杀盘”危机：代表性混合架构模型每日产生 81–240 TB KV 状态（并发活跃工作集峰值达 8.6 TB，远超主机 DRAM 经济上限），常规 SSD 寿命被压至不足 1 年。作者证明，单纯靠访问频次阈值过滤（如访问 2 次才写 SSD）会因忽视不同注意力层的未来复用差异而大幅拖垮缓存命中率。Gandalf 的核心突破在于引入应用层语义感知——将每轮对话高频重写、体积小且复用周期极短的线性注意力状态（Linear State）严格留在 DRAM，仅将高复用价值的传统全注意力（Full-Attention）KV Cache 准入写入 SSD。实测在几乎零命中率损失的前提下，将 SSD 寿命平均延长 7.3×，并可直接推广至 HBF 架构。  
-* **HiFC（2025/2026）\[29\] 与 KiF（IEEE CAL '26）\[30\] —— 高耐久 pSLC 隔离分区与存内 KV 写管理：**HiFC 实测持续长上下文服务每日产生 1.98 TiB KV 写入，明确指出普通 1TB TLC SSD 默认仅 750 TBW 无法支撑多年运行；论文提出绕过主机 DRAM 的 GPU-Direct Storage（GDS）块级直换引擎，并将全部高频 KV 写入严格隔离在盘内 200 GiB 高耐久 pSLC 分区（6,000 TiB TBW，较 TLC 提升 8×），最终实现 3 年 TCO 降低高达 4.5×。KiF（IEEE Computer Architecture Letters '26）则剖析了端侧存内计算（IFP）承载动态 KV 的磨损困境——指出每生成 1K Token 可触发 32K 次写操作并在 16KB 页上引发剧烈写放大，提出基于可靠 pSLC 写管理与专用片内 GEMV 加速器的存内 KV 方案，较常规 SSD 卸载吞吐提升 4.1×。  
-* **KVNAND（arXiv:2512.03608，2025）\[31\] 与 LLM Inference in a Flash!（arXiv:2609.16161，2026）\[32\] —— 写磨损定量建模与静态字典“去写入化”：**KVNAND 针对无 DRAM 的 3D NAND 存内推理架构，建立端侧 KV 写入可靠性模型，测算出 65B 模型以 3 tokens/s 持续解码 5 年将累计产生 143 TB KV 写入（且随解码速率线性放大），并通过离散/紧凑放置空间探索最大化器件寿命。同期研究 LLM Inference in a Flash! 则从数学表示上根治动态写磨损：提出基于闪存常驻静态字典的稀疏字典编码（Sparse Dictionary Coding），用极轻量的稀疏索引码替代原始 KV 向量写入，将“高磨损动态覆写”转化为“零磨损静态字典高并发读”，在长上下文下同步达成 4.4× 时延削减与 6.8× 能效提升。  
-* **NVMe FDP 消除设备内 WAF \+ 短保持期（Relaxed Retention）释放物理 P/E 上限 \[12\]：**除了削减主机写入量（Host Writes），降低设备内写放大（Device WAF）与提升物理 P/E 上限同等关键。Penn State 与 Samsung 在商用 PM9D3a FDP SSD 上的最新实测（arXiv:2610.02676v3，2026 年 12 月）证实，仅通过 Reclaim Unit Handle（RUH）隔离不同生命周期的数据流，即可在 90% 盘体利用率下将设备 WAF 压至 \~1.0。更进一步，学界与原厂共识指出：KV Cache 与训练中间 Checkpoint 均属于小时/天级短生命周期派生数据，若通过协议显式下发松弛保持期（Relaxed Retention）提示、允许控制器降低编程脉冲电压精度，可大幅削减隧穿氧化层磨损，使 TLC/pSLC 物理 P/E 寿命放大 10–50×。
+#### **9.2.1 Gandalf —— Flash Shall Not Die!（arXiv:2610.30791，Irawan, Du, Gunawi, Jiang et al.，芝加哥大学 & Samsung，2026 年 10 月）\[28\]**
+
+* **① 核心问题与数学建模：**首次在生产轨迹上量化“KV 卸载杀盘”数学边界：SSD 寿命服从式 (1) T_SSD \= E_TBW / (WAF × E_workload)（其中 E_TBW \= C × D × 365 × Y），对比 HDD 读写同计寿命 T_HDD \= E_HDD / \[(1 \+ h)·W_host\] 证明当 KV 复用次数 h ≥ 3× 时同 TCO 预算下 SSD 优于 HDD。但对 Claude Code 生产轨迹（Qwen3.5-27B 日写 81–98 TB，Kimi-K3 日写 199–240 TB，峰值活跃集 8.6 TB）实测表明：常规 1 DWPD 盘寿命仅剩 0.2–0.4 年（1TB 盘需 34–579 DWPD！）。关键洞察来自混合注意力架构的复用异构性：全注意力（Full-Attention）KV 在后续 N 轮被反复复用，而线性注意力（Linear State，单态体积相当于 2K–16K Token 全注意 KV）或滑动窗口状态仅在紧邻下一轮被复用 1 次即被覆盖。设 s 个会话的理论延寿倍率为式 (3)：I_type-aware \= \[s(F \+ L) − C\] / \[s(F \+ p·L)\]（p ∈ \[0,1\] 为溢出至 SSD 的线性状态比例）。  
+* **② 算法流程与微架构机制：**从离线 Oracle 推导在线容量感知准入算法：（a）离线 Oracle 目标（式 4–5）——最大化净收益 max C_r(H − H_left) − C_w·W ⇔ max (H − H_left) − λ·W（λ \= C_w/C_r 为每字节写磨损与 GPU 重算成本比值），仅当新对象未来命中收益超过写成本与被驱逐项替换损失（H_i − λ·s_i \> H_left）时写入 SSD；（b）在线门控准入（式 6–8）——所有新 KV 先入零磨损 DRAM；DRAM 满时比较丢弃代价与迁移至 SSD 代价：drop_cost_j / move_cost_j \> α 则写 SSD 否则直接丢弃。其中单字节·单请求归一化丢弃代价 h_d \= (H_d · v_d · C_r) / (s_d · a_d)（H_d 由空闲等待 a_d 的历史回访率估计，线性态直接标定为 0 或 1），迁移代价 move_cost → (t_L · C_w)/a_j \+ min\_{e∈E_j} h_e（t_L 为锚定目标年限 T_target 的动态写预算调节乘子）；（c）O(1) 惰性最小堆优化——仅允许前缀树叶节点被丢弃、仅根节点侧 DRAM 对象可迁 SSD，按线性/全注意大小类分桶维护惰性最小堆，单次决策只需查堆顶。  
+* **③ 实验环境与复现配置：**复现链路：先在 vLLM \+ LMCache（RawBlock 模式）回放 Claude Code 轨迹并用 eBPF 录制块层 I/O，在 FEMU 仿真器（1 TB @ 0.3 DWPD 5 年配置）验证真实盘磨损寿命，再校准轨迹仿真器展开大规模扫参（主实验 100 GB DRAM \+ 1 TB/4 TB @ 1 DWPD 5 年 SSD，WAF 保守取 1）。模型以 Kimi-K3（72% 线性注意层）与 Qwen3.5-27B 为主；三大真实轨迹：阿里云百炼 Qwen Trace A（46.4% 多轮）、Claude Code WEKA SemiAnalysis 轨迹、AIPerf（40 万请求 × 100 轮）；全面对比 6 大基线（LRU、Marconi、Workload-Aware、MeritKV、HotPrefix、LRU-K）。  
+* **④ 关键消融结果与适用边界：**跨全部轨迹与容量梯度，Gandalf 在几乎零命中率损失前提下将 SSD 寿命平均延长 7.3×，且可无缝推广至 HBF 架构。局限性：仿真假设 WAF \= 1（未建模内部 GC 波动，实际生产下降低主机写量还会连带降低 WAF，使真实延寿收益进一步放大）；对纯稠密全注意力模型（无线性层），语义分流红利收窄。
+
+#### **9.2.2 HiFC（2025/2026）\[29\] 与 KiF（IEEE CAL '26）\[30\]**
+
+* **① 核心问题与数学建模：**两项工作从云端与端侧分别直击 KV 写入磨损的物理层根源：HiFC 在持续长上下文服务中实测 KV 写入量高达 1.98 TiB/天，而同级 1 TB 常规 TLC SSD 额定耐久仅 750 TBW（约 1 年即告报废）；KiF 进一步在 RTX 3050（8 GB 显存 \+ 8 GB DRAM \+ 512 GB SSD）FlexGen 环境下剖面分析 OPT-6.7B，发现 Batch 从 1 增至 20 时 KV I/O 占比从 15% 暴涨至 85%，且每生成 1K Token 会触发多达 32K 次细粒度写追加，在 16KB NAND 物理页粒度下引发灾难性写放大与读干扰。  
+* **② 算法流程与微架构机制：**HiFC 提出绕过主机 DRAM 的 GPU-Direct Storage（GDS）块级直换架构，与 vLLM 块分配器无缝集成，核心耐久策略是将全部高频 KV 交换流量严格隔离在盘内划定的 200 GiB 高耐久 pSLC 分区（总耐久达 6,000 TiB TBW，较 TLC 提升 8×），避免高频随机写污染主 TLC 区。KiF 则提出面向动态 KV 的存内处理（IFP）方案：用可靠 pSLC 写管理吸收动态 KV 追加，并在芯片内集成页对齐专用 GEMV_logit 与 GEMV_attend 加速器解决 V 矩阵访问错配（同时将高开销非线性 Softmax 保留在主机端）。  
+* **③ 实验环境与复现配置：**HiFC 集成于 vLLM 配合支持 GDS 与 pSLC 隔离区的企业级快盘，评估 3 年 TCO 与长上下文扩展吞吐；KiF 在边缘端配置下评估 OPT-2.7B/6.7B 低 Batch 推理对比 FlexGen SSD 卸载。  
+* **④ 关键消融结果与适用边界：**HiFC 实现 3 年总体拥有成本（TCO）降低最高 4.5×，确保多年耐久运行；KiF 较传统 SSD 卸载实现最高 4.1× 吞吐提升。局限性：HiFC 的多 GPU 横向扩展尚未充分验证；KiF 在 GQA/MLA 压缩 KV 体积后相对优势有所收窄，但只要 KV 访问位于关键路径仍具显著收益。
+
+#### **9.2.3 KVNAND（arXiv:2512.03608）\[31\] 与 LLM Inference in a Flash!（arXiv:2609.16161，Zhao, Gholami, Keutzer et al.，UC Berkeley，2026）\[32\]**
+
+* **① 核心问题与数学建模：**KVNAND 建立无 DRAM 端侧 3D NAND 存内推理的寿命模型：65B 模型以 3 tokens/s 持续解码 5 年将累计产生 143 TB KV 写入，且写入量随吞吐线性膨胀。UC Berkeley 论文则提出颠覆性思路——不靠闪存硬扛动态写，而是用“闪存常驻静态过完备字典 D ∈ ℝ^{m×n} \+ 极轻量稀疏系数 γ（‖γ‖₀ ≤ K）”将写密集 KV 转化为读密集查表！同时构建包含计算时间 t_comp \= N_op/P、传输时间 t_xfer \= t_ℓ \+ t_o \+ Bytes/B 及并行重叠 overlap(t_1, t_2) \= max(t_1, t_2) \+ (1−ρ)·min(t_1, t_2)（式 2–4，CIM-SSD 取 ρ \= 0.9）的完整解析能耗与时延模型。  
+* **② 算法流程与微架构机制：**两大算法支柱：（a）全整数无浮点推理流水线——采用 SmoothQuant \+ 组大小 g \= 128 的 W8A8 量化，对 Softmax、RMSNorm、IntSiLU 用二阶整数多项式与牛顿-拉夫逊整数开方替代浮点；关键消融发现直接用组量化跑整数非线性会因动态范围过大溢出 NaN，必须对 Softmax/RMSNorm 输入实施 Token 级 INT16 重定量化与移位防溢出；（b）算法 1（无最小二乘投影稀疏编码）+ 查询感知分层稀疏（式 1）——摒弃高算力开销的 OMP，仅靠线性投影 c \= D^⊤ r、选最大相关原子 j★ \= argmax\_{j∉I} |c_j| 并更新残差 r ← r − c\_{j★}·d\_{j★} 迭代 K 步，完美适配 Flash CIM；每当本地全精度滑窗（W \= 128 Token）满时批量压缩最旧 U \= 32 Token；注意力阶段不物化完整 KV，直接在字典域算 Q·D_K^⊤，先用 K_low \= 3 粗算代理得分 Score(i) \= Q · (∑\_{j=1}^{K_low} γ\_{i,j}·d\_{idx\_{i,j}})，仅对 Top-10% 关键 Token 精化至 K_high \= 16。  
+* **③ 实验环境与复现配置：**评测模型：Llama-3.1-8B（GQA: L=32, H_Q=32, H_KV=8, d=128）与 Qwen-2.5-7B；在 Pile 验证集校准并训练每层独立的 M \= 32,768 原子 INT8 字典；精度评测采用 WikiText-2 困惑度与 LongBench 全部 6 大长上下文任务；系统级建模对比 DDR5 NPU（B1/B2）与 PCIe Gen4×4（8 GB/s）/ 16 GB/s 内总线 CIM-SSD（S1 系数放片上 SRAM，S2 系数放 DRAM），上下文跨度 1K–256K。  
+* **④ 关键消融结果与适用边界：**全整数流水线 WikiText-2 困惑度仅 7.5803（对比 FP16 7.5454，仅差 0.0349）；稀疏字典 \+ 分层稀疏将动态 KV 写/读流量压降 15×，在 Llama-3.1-8B（43.65 vs 44.07）与 Qwen-2.5-7B（44.23 vs 44.44）上保留 99% LongBench 精度；S2 配置下短上下文（1K）实现 3.1× 时延 / 2.7× 能效优化，长上下文（256K）达 4.4× 时延 / 6.8× 能效优化。
+
+#### **9.2.4 商用 NVMe FDP 实盘表征（arXiv:2610.02676，Lan et al.，Penn State & Samsung，2026）与短保持期协同 \[12\]**
+
+* **① 核心问题与数学建模：**针对商用 NVMe FDP（Flexible Data Placement）消除设备内写放大（Device WAF）的真实边界，论文系统量化了多流并发、RUH 共享比例、冷热预填充比（Prefill Ratio 50%–99%）与 Zipf 偏斜度（skew \= 1.4）下的物理 WAF 与 QoS 退化曲线。  
+* **② 算法流程与微架构机制：**（a）零侵入文件系统提示映射——在 RocksDB 仅改动 13 行代码，将 WAL、L0–L3、L4、≥L5 分别映射至 SHORT / MEDIUM / LONG / EXTREME 四档生命周期写提示（对应不同 Reclaim Unit Handle, RUH），跨 XFS/EXT4/Btrfs/F2FS 通用；（b）旁路文件系统路径（TorFS）——用 4K 行 C++ 基于 xNVMe 与 Linux io_uring_cmd 直传 Placement ID（PID），绕开 VFS/块层进一步榨干尾时延；（c）六条工程放置准则——按失效率分组而非按文件盲分、将热随机写隔离在独立 RUH 以独享盘内 OP 空间、并结合短生命周期数据松弛保持期（Relaxed Retention）进一步释放 10–50× 物理 P/E 潜力。  
+* **③ 实验环境与复现配置：**实盘测试采用 3 块商用企业级 Samsung PM9D3a FDP NVMe SSD（容量覆盖 2 TB–8 TB，主文详报 3.84 TB），逐项对比开启 FDP 与关闭 FDP（Conv 基线）；每轮 FIO 微基准连续运行 8 小时（8 路并发顺序 8S、不均匀分区 2%–23% 步进 3%、4S4R、8R 全随机），并通过厂商特定 NVMe/OCP 日志页读取精确物理 WAF；端到端评测涵盖 RocksDB（YCSB-A/E、db_bench）与 MySQL。  
+* **④ 关键消融结果与适用边界：**不均匀 8S 并发写下，FDP 将物理 WAF 从 \~3.0 压至 \~1.0，平均写时延降 70%（42 ms vs 145 ms）、P99–P99.99 尾时延降 77%、IOPS 提升 3.3×；4S4R 混合下 WAF 从 3.49 降至 1.59（−54%）；90% 冷数据预填下 FDP 维持 WAF ≈ 1.0（对比 Conv 1.81，降 44%）。边界条件：当 8 路全为均匀随机写（8R）且超出盘内 OP 吸收上限时，FDP 优势收敛至 \~9%（WAF 3.60 vs 3.95）。
 
 ### **9.3 横向对比与研究洞察**
 
 表 12 系统对比了治理大模型 NAND 写寿命耗竭的四条代表性学术技术路线：
 
-| 代表论文与来源 | 揭示的写入磨损痛点 | 治理层级 | 核心降磨损 / 延寿机制 | 核心量化成效 |
+| 代表论文与来源 | 揭示的写入磨损痛点 | 核心公式 / 算法机制 | 复现平台与测试轨迹 | 核心量化成效 |
 | ----- | ----- | ----- | ----- | ----- |
-| Gandalf (arXiv Oct 2026\) | Claude Code 生产轨迹日写 81–240 TB KV，常规 SSD 寿命 \< 1 年 | 应用语义 \+ 分层准入 | 按注意力类型分流：短命 Linear State 留 DRAM，高复用 Full-Attention KV 进 SSD | SSD 寿命平均延长 7.3×，缓存命中率几乎零损失 |
-| HiFC / KiF (2025 / IEEE CAL '26) | 持续长上下文日写 1.98 TiB；每 1K Token 触发 32K 小写放大 | 介质模式（pSLC）+ GDS/IFP | GDS 绕过 DRAM 将 KV 隔离至 200 GiB pSLC 区（6,000 TiB TBW）；片内 pSLC 管理 | 3 年 TCO 降最高 4.5×；KiF 吞吐较 SSD 卸载提升 4.1× |
-| KVNAND / Dict-KV (arXiv '25 / '26) | 65B @ 3 tok/s 5 年写 143 TB，且随吞吐线性增长 | 数据表示 \+ 放置优化 | 寿命导向 KV 放置探索；静态闪存字典 \+ 稀疏字典编码消除动态 KV 覆写 | 大幅削减闪存动态写流量；长上下文时延降 4.4×、能效 6.8× |
-| FDP \+ Relaxed Retention (PSU/Samsung '26) | 高利用率下碎片写致 GC 写放大与高压编程氧化层疲劳 | NVMe 协议 \+ 器件物理 | NVMe FDP 冷热流隔离压低 WAF；短生命周期弱编程放宽断电保持期 | 90% 利用率下 WAF→\~1.0；松弛保持期理论延寿 10–50× |
+| Gandalf (arXiv Oct 2026\) | Claude Code 日写 81–240 TB KV，1 DWPD 盘寿命仅 0.2–0.4 年 | I_type-aware 式 (3) \+ 在线门控 h_d / move_cost \> α \+ 惰性最小堆 | vLLM+LMCache+FEMU；Kimi-K3 (72% 线性)；Claude/Bailian/AIPerf | SSD 寿命平均延长 7.3×，缓存命中率几乎零损失 |
+| HiFC / KiF (2025 / IEEE CAL '26) | 持续长上下文日写 1.98 TiB；1K Token 触发 32K 碎片小写 | GDS 直换隔离至 200 GiB pSLC（6,000 TiB TBW）；片内 pSLC \+ GEMV | vLLM \+ GDS 企业盘；RTX 3050 \+ FlexGen (OPT-6.7B) | 3 年 TCO 降最高 4.5×；KiF 吞吐较 SSD 卸载提升 4.1× |
+| KVNAND / Dict-KV (arXiv '25 / '26) | 65B @ 3 tok/s 5 年写 143 TB；CIM 缺浮点与低写耐久 | W8A8+INT16 全整数 \+ 无最小二乘投影稀疏编码（M=32768）+ 分层 K=3→16 | Llama-3.1-8B / Qwen-2.5-7B；WikiText-2 & LongBench；1K–256K 建模 | 动态 KV 流量降 15×（保 99% 精度）；256K 时延降 4.4×、能效 6.8× |
+| NVMe FDP 实测 (PSU/Samsung '26) | 高利用率多流混写致 GC 写放大与尾时延恶化 | RUH 按失效率隔离（13 行 RocksDB 改动 \+ TorFS io_uring_cmd）+ 松弛保持期 | 3× Samsung PM9D3a FDP（3.84TB）；8h FIO \+ RocksDB/MySQL | 90% 预填 WAF→\~1.0（−44%）；不均匀流 P99.99 −77%、IOPS 3.3× |
 
-**第 9 节研究洞察（大模型写寿命治理的四道防线）：**公式“实际磨损 \= 主机写入量 × 设备 WAF ÷ 物理 P/E”精准刻画了学术界的四道防线：（1）语义过滤减主机写（Gandalf）；（2）压缩与字典编码消源头写（LoomKV / 稀疏字典）；（3）物理隔离压低 WAF（NVMe FDP / HiFC pSLC 分区）；（4）高耐久介质或短保持期抬升物理 P/E（XL-FLASH 50–60 DWPD / Relaxed Retention）。这同时警示架构师：绝对不可直接用 1 DWPD 读密集 TLC 盘（如第 11.2 节的 3.84TB 华为盘）无过滤地承接高频 KV Cache 卸载！
+**第 9 节研究洞察（大模型写寿命治理的四道防线）：**公式“实际磨损 \= 主机写入量 × 设备 WAF ÷ 物理 P/E”精准刻画了学术界的四道防线：（1）注意力语义门控减主机写（Gandalf 延寿 7.3×）；（2）稀疏字典与无损压缩消源头写（Dict-KV 降 15× / LoomKV 降 \~30%）；（3）物理隔离压低 WAF（NVMe FDP 在 90% 利用率下压至 WAF≈1 / HiFC pSLC 分区）；（4）高耐久介质或短保持期抬升物理 P/E（XL-FLASH 50–60 DWPD / Relaxed Retention 10–50×）。这同时警示架构师：绝对不可直接用 1 DWPD 读密集 TLC 盘（如第 11.2 节的 3.84TB 华为盘）无过滤地承接高频 KV Cache 卸载！
 
 ## **10. 大模型负载下的 NAND 学术研究（四）：介质可靠性、读干扰与容错协同**
 
@@ -405,25 +481,48 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 大模型负载把 3D NAND 闪存的可靠性推向了“一热一算”两个极端：（1）在读密集端（常驻模型权重、热点 MoE 专家、RAG 向量索引与高频系统提示词 Prefix KV），同一批物理块会被循环读取数百万至上亿次。由于 3D CTF NAND 每次读取需对同串其余数百条未选中字线施加 6–8V 通过电压 VPASS，高频热读会迅速累积读干扰（Read Disturb）电荷注入误差，迫使 SSD 控制器频繁触发读重试（Read Retry）与整块搬移的读回收（Read Reclaim），使可靠性问题直接演变为剧烈的性能断崖与额外写磨损；（2）在算存融合端（晶圆键合 W2W 3D NAND 存内执行 FFN/Attention），阵列下方 CMOS 逻辑面积寸土寸金，无法容纳传统 SSD 控制器中庞大的软判决 LDPC 译码器；而大模型权重对高位比特（尤其是浮点指数位 MSB）翻转极为敏感，原始误码率（RBER）一旦失控将直接导致困惑度（Perplexity）飙升或静默数据损坏（SDC）。
 
-### **10.2 典型代表论文深度剖析**
+### **10.2 典型代表论文算法、公式与实验复现级深挖**
 
-* **现代商用 SSD 读干扰系统级实证（arXiv:2608.14073，2026 年 8 月）\[33\] 与 3D CT NAND 读干扰机理治理 \[34\]：**2026 年 8 月的最新实证研究对十余款现代商用 NVMe SSD 进行了系统级读干扰压力测试，暴露出令人警觉的事实：3D NAND 单 Block 页数暴增使单次读干扰波及范围急剧扩大，一旦块读次数跨越阈值（典型约 400K 次）触发读回收（Read Reclaim）与读重试，绝大多数商用盘的平均读带宽较峰值下滑 22.1%（最差盘高达 83.8%），部分盘甚至周期性断崖跌至 \~1 MB/s，产生长达 1 秒级别的读长尾冻结！器件与 FTL 协同研究（Chun et al. / TCAD）则提出通过多档低读压模式（降低 VPASS 抑制指数级读干扰）、热读数据定向放置于快页/抗干扰块以及前瞻式平滑读回收，将读干扰管理时间开销削减 73% 并显著抹平 I/O 响应抖动。  
-* **NVLLM（arXiv:2604.25699，2026）—— 面向 3D NAND 存内大模型推理的乱序容错点积引擎（OoO-ECDP）\[35\]：**针对晶圆键合（W2W）3D NAND 直接在闪存下方 CMOS 执行大模型 FFN 计算时“CMOS 面积受限 \+ NAND 非零 RBER 推高困惑度与拉低推理精度”的死结，NVLLM 提出将错误检测与纠错彻底解耦的容错点积引擎（ERDPE）。其计算流水线直接消费原始 NAND 页读出数据执行 BF16/INT8 点积，并为每条 PE 通道配备双缓冲与飞权重寄存器（Fly-Weight Register）：当某权重段检测到 ECC 报错时，MAC 单元无需停顿等待纠错，而是通过旁路立即消费下一健康权重段，同时由仲裁器将出错段送入共享计分板（Scoreboard）在后台异步纠错回填。最终仅付出 2.7% 的 CMOS 面积代价，即在非零 RBER 条件下维持满周期 MAC 吞吐与零精度退化，在最高 30B 参数模型上较 A800 外部卸载加速 16.7–37.9×、较 SSD 方案加速 4.7×，数据搬运能耗降低 5.6×。  
-* **面向神经网络权重的闪存原生容错编码 —— WISER（DATE '21，Samsung & SKKU）\[36\]、实数域 ECC-DNN（arXiv:2602.00076，2026）\[37\] 与 MCFlash（arXiv:2605.05119，2026）\[38\]：**（a）WISER 针对 MLC/TLC NAND 存储神经网络权重时的非对称电压态漂移错误，提出权重位翻转编码（Weight-bit Inversion），把易错比特映射至高稳态电压区间并重点保护权重高位，在 16K P/E 高磨损下大幅抑制精度坍塌；（b）实数域 ECC-DNN（2026）在不增加额外模型参数与外部校验存储的前提下，在训练期对权重施加结构化实数线性约束，借助线性规划与稀疏恢复在推理期联合检测并纠正存储位翻转与计算通路错误；（c）MCFlash（2026）直接在商用现货（COTS）3D NAND 芯片上结合 MLC 数据编码与动态参考电压 VREF 调优，首次实现超 10 亿次无错片内批量按位运算，在经历 10,000 次 P/E 磨损后仍将误码率压制在 0.015% 以下。  
-* **大规模推理集群的分级校验与“丢弃重算代纠错”实践（SDC 防护）\[39\]：**面向云端大规模推理节点与分布式 KV 池（如 CMX/G3.5 层），系统可靠性设计正从“所有数据一视同仁执行毫秒级重型纠错”转向语义分级契约：（1）模型静态权重属于高敏持久态，单个浮点指数位静默损坏（SDC）就会导致模型永久性输出乱码/幻觉，加载前必须强制端到端校验和（Checksum）验证；（2）KV Cache 属于可由原始 Prompt 重新计算的派生临时态，只需轻量每块校验和快速检错——一旦底层 NAND 发生不可纠错读失败或触发高耗时软判决重试，直接向上层快速报错并由 GPU 丢弃重算（Discard & Recompute），在杜绝静默精度腐败的同时守住微秒/毫秒级推理尾时延确定性。
+#### **10.2.1 现代商用 SSD 读干扰系统级实证（ACM POMACS / SIGMETRICS '26，Park, Mutlu, Lee et al.，POSTECH & ETH Zurich）\[33\] 与 3D CT 治理 \[34\]**
+
+* **① 核心问题与数学建模：**首次系统性填补“芯片级读干扰机理 → 系统级整盘性能雪崩”的认知空白：现代高密 3D QLC 单 Block 已含高达 2,816 页，单次多阶梯感应施加的高压 VPASS（\~6V）持续更久且波及更多非目标页，一旦块读次数逼近 \~400K 阈值，控制器在硬判决 ECC → Read Retry → 软判决 → Read Reclaim 阶梯间升级，带来剧烈带宽抖动与隐式内部写磨损。  
+* **② 算法流程与微架构机制：**论文构建严格的三步预处理复现范式（规避 SLC 写缓存与热节流干扰）：① 全盘 TRIM；② 从 LBA 0 顺序写入 90% 容量（450 GB）强制数据落入真实 TLC/QLC 块；③ 静置 30 分钟等待后台 SLC 刷盘与 GC 完毕，随后仅读取中间 LBA 区间（如 200 GB 偏移处）并加装散热片将盘温严控在 40–75°C。基于实测表现将商用盘划分为两类固件策略：Type-1（激进读回收型，短时剧烈掉速但长期维持峰值）与 Type-2（延迟回收/重度依赖 Read Retry 型，导致弱字线局部区域永久性掉速）。同时给出 6 大软硬改进方向（结合 TCAD \[34\] 的多档低 VPASS 读压模式、快慢页热读定向迁移与前瞻平滑读回收）。  
+* **③ 实验环境与复现配置：**实测 10 家主流厂商的 15 款现代 PCIe 4.0 M.2 NVMe SSD（500–512 GB，涵盖 96L–232L 3D TLC 与 QLC、含 DRAM 与 DRAM-less 盘）；测试机为 8 台 Intel i9-14900K \+ 64 GB DDR4 Linux 主机；采用 FIO libaio Direct I/O 每 100 ms 采样，连续压测 30,000 秒（极稳盘延至 1,000,000 秒），涵盖顺序读（1 MiB, QD32, 1 线程）与随机读（4 KiB, QD128, 16 线程）、读范围 64 MB–50 GB、寿命阶段 0%/50%/80% PEC。  
+* **④ 关键消融结果与适用边界：**颠覆性发现：① 顺序读受读干扰冲击反而比随机读更惨烈（峰谷差均值 59.8% vs 随机读 46.5%），实测平均读带宽较峰值掉速 22.1%（最差 SSD-N 暴跌 83.8%，从 1,741 跌至 282 MB/s），SSD-A 更周期性跌至 \~1 MB/s 造成整秒级读卡死；② Type-1 盘（SSD-E/J）在纯读零用户写下，因读回收竟悄悄产生高达 516 GB 内部闪存写并消耗 1% 寿命；Type-2 盘（SSD-M）半数 32 MB 区域出现 49.05% 持续性带宽劣化；③ 论文还成功演示了“纯顺序读侧信道性能攻击”——低权限租户仅读自身 LBA 即可拖垮同盘其他应用尾时延；前瞻式读回收方案 \[34\] 可削减 73% 管理开销。
+
+#### **10.2.2 NVLLM（arXiv:2604.25699v2，Hao, Shan et al.，东南大学，2026）\[35\]**
+
+* **① 核心问题与数学建模：**针对端侧单 Batch 交互式推理（分析 610 万轮 ShareGPT/UltraChat/OASST1 对话显示“短 Prompt、长生成”主导，70B 模型 3 tok/s 仅需 0.42 TOPS 算力却受限于内存墙），论文解耦部署：占参数 \~70%、规律流式访问的 FFN 留在晶圆键合（W2W）3D NAND 存内执行，动态不规则的 Attention 与 KV Cache 留在 DRAM+NPU。直击两大芯片级死结：① 原始 NAND 读 RBER 会显著推高 LLM 困惑度并拉低精度；② 阵列下方 CMOS 逻辑面积严格受限，无法塞入庞大同步 ECC。  
+* **② 算法流程与微架构机制：**两大核心算法：（a）算法 1（OoO-ECDP 乱序容错点积引擎）——将权重列按段因子 d 切分并与校验位拼接 v \= Concat(w_d, p\_{n−d})，每条 PE 通道内置轻量检测器 Checker(v, L(n, d))；无错直接做混合精度 BF16/INT8 MAC 累加 s ← s \+ w_d·a；一旦检错则非阻塞记入共享计分板 B ← B ∪ {ptr}，利用双缓冲与飞权重寄存器（Fly-Weight Register）立刻旁路切换至下一健康权重段，由共享多周期纠错器异步纠正回填，实现满周期 MAC 零停顿且零精度损失；（b）算法 2（KV 感知动态调度）——随上下文增长监控 NPU 周期增量 ΔC，计算阈值 C_th \= ⌊P/u⌋·C_NPU，当 ΔC \> C_th 时令 k \= ⌈ΔC / C_th⌉ 并更新簇级位图 B^(n) ∈ {0,1}^{1×H}，动态把部分 Q/K/V/O 投影列迁回 NAND 侧执行以维持恒定吞吐。  
+* **③ 实验环境与复现配置：**仿真与综合链路：3D-FPIM 建模平面级 3D NAND（32/48/64 Plane，2×2 簇，16 KiB 页缓冲，单 Plane 面积 3.07 mm²，tR \= 5.12 µs，内部聚合带宽达 100 GB/s，总容 128 GiB）+ Ramulator2/DRAMPower 建模 LPDDR5X \+ 周期精确 C++ 模拟器；NPU 与 NAND CMOS 用 Verilog 在 TSMC 28 nm 下经 Synopsys Design Compiler 综合（NPU 0.46 mm² / 240 mW @ 500 MHz；NAND CMOS 逻辑 2.69 mm² / 896 mW @ 350 MHz，解耦 ECC 较整体 ECC 省 2.0× 面积、1.3× 功耗）。评测 INT8 OPT-1.3B–30B 与 LLaMA2-7B（注入随机 RBER 位翻转），对比 A800 80GB FlexGen（GPU-DRAM/SSD）、Cambricon-LLM 与 ISCA '25 AiF。  
+* **④ 关键消融结果与适用边界：**仅付出 2.7% NAND CMOS 额外面积，在非零 RBER 下维持零精度损失：较 A800 GPU-SSD 吞吐提速 16.7–37.9×（22.4–37.9× on OPT）、端到端时延降最高 28.2×；较 Cambricon-LLM（3.6 tok/s）提速 4.7×、数据搬运能耗降 5.63×；较 ISCA '25 AiF（13.1 tok/s）提速 1.3×。局限性：属架构综合与仿真验证，依赖未来 W2W 晶圆键合定制化流片。
+
+#### **10.2.3 权重闪存原生编码与低错运算 —— WISER（DATE '21）\[36\]、ECC-DNN（arXiv:2602.00076）\[37\] 与 MCFlash（arXiv:2605.05119）\[38\]**
+
+* **① 核心问题与数学建模：**三项工作从器件编码与数学约束层面绕开传统重型 ECC 开销：（1）WISER 利用神经网络权重集中在零值附近的偏态分布与 MLC/TLC 非对称电压态掉电误差规律；（2）实数域 ECC-DNN（2026）打破“存储错与计算通路错分治”的传统，在权重空间直接植入实数域纠错子空间；（3）MCFlash（2026）解决商用现货 3D NAND 执行片内批量按位运算（Bulk Bitwise）时高磨损误码率飙升的难题。  
+* **② 算法流程与微架构机制：**（a）WISER（Samsung & SKKU）：对权重位实施条件翻转（Weight-bit Inversion），把高位敏感比特映射至电荷最稳定的擦除/低态电压区间，以极简反转标志位替代冗余校验位；（b）实数域 ECC-DNN：在训练期对权重矩阵与中间输出施加结构化实数线性奇偶约束（零额外参数量增长），推理期借助低复杂度线性规划（LP）与稀疏恢复联合定位并纠正内存位翻转与算术通路错误；（c）MCFlash：完全基于商用 3D NAND 标准用户态指令，结合 MLC 多态编码与随磨损动态调优的读参考电压 V_REF，直接在芯片阵列内执行无错按位逻辑运算。  
+* **③ 实验环境与复现配置：**WISER 在 16K P/E 磨损的 MLC NAND 上评测 8-bit/16-bit VGG-16 精度；ECC-DNN 在 256×784 权重层上开展 10 次独立随机错误注入测试（多达 210 个并发权重/通路错误）；MCFlash 在跨代际、涵盖浮栅（FG）与电荷俘获（CT）的多种商用现货（COTS）3D NAND 颗粒上开展超 10 亿次片内按位操作与 10,000 次 P/E 实测。  
+* **④ 关键消融结果与适用边界：**WISER 在 16K P/E 磨损下无需重型 ECC 即大幅稳住推理精度；ECC-DNN 在单层多达 210 个并发错误下仍保持与无错基线近乎一致的测试准确率；MCFlash 在新块上达成超 10 亿次零误码片内运算，且在 10,000 次 P/E 磨损后仍将误码率压在 0.015% 以下。
+
+#### **10.2.4 大规模推理集群的分级 SDC 校验与“丢弃重算代纠错”工程实践 \[39\]**
+
+* **① 核心问题与数学建模：**面向云端大规模 LLM 推理集群（如 NVIDIA CMX G3.5 分布式 KV 层与权重分发），系统将存储对象按语义严格划分为“不可再生持久化权重”与“可低成本重算的派生 KV 状态”，打破传统块存储对所有 LBA 强制同等毫秒级重型纠错的僵化假设。  
+* **② 算法流程与微架构机制：**（a）模型权重强端到端校验——推理实例启动或热切换加载权重前，强制逐张量核验端到端校验和，彻底阻断单个 FP16/BF16 指数位静默翻转（SDC）导致的永久性模型幻觉/精度崩塌；（b）KV Cache 轻量块校验 \+ 快速失败重算——写入 CMX/SSD 层的每个 KV 块附带轻量每块校验和；读取时一旦发生校验不匹配，或底层 SSD 触发耗时的软判决 LDPC/RAIN 重建（结合 NVMe Read Recovery Level 快速失败模式），立即向调度层报错并由 GPU 直接丢弃重算对应 Prefix，用确定性低开销算力置换毫秒级存储长尾。  
+* **③ 实验环境与复现配置：**适用于多节点云端推理引擎（vLLM / SGLang / Dynamo）配合支持 NVMe RRL（Read Recovery Level）与端到端数据保护（PI / Metadata Checksum）的企业级 NVMe SSD 集群。  
+* **④ 关键消融结果与适用边界：**在零额外重型 ECC 硬件改动下，既杜绝了权重静默损坏风险，又把老化 SSD 的软判决读重试长尾从推理 P99.9 曲线中彻底剔除。边界条件：仅适用于重算代价低于超时违约惩罚的派生 KV 块（对超长 100K+ 上下文整块丢弃重算代价较高，需细化校验块粒度至 128–1K Token）。
 
 ### **10.3 横向对比与研究洞察**
 
 表 13 汇总了大模型负载下治理 NAND 读干扰、存内 RBER 与静默数据损坏（SDC）的代表性学术与工程方案：
 
-| 代表论文与实践 | 面对的可靠性威胁 | 技术切入点 | 核心容错 / 抗干扰机制 | 核心量化成效 |
+| 代表论文与实践 | 面对的可靠性威胁 | 核心公式 / 容错机制 | 复现平台与测试规模 | 核心量化成效 |
 | ----- | ----- | ----- | ----- | ----- |
-| Read Disturb 实证 & 3D CT 治理 (arXiv Aug '26 / TCAD) | 热权重/RAG 索引高频循环读引发读干扰、Read Retry 与 Read Reclaim 雪崩 | FTL \+ 器件读压协同 | 揭示商用盘读带宽周期跌至 \~1 MB/s；多档低 VPASS 读压 \+ 抗干扰放置 \+ 前瞻读回收 | 实测商用盘均值掉速 22%（最差 83.8%）；前瞻治理降开销 73% |
-| NVLLM (OoO-ECDP) (arXiv 2026\) | W2W 3D NAND 存内 FFN 计算 CMOS 面积受限 \+ RBER 拉高 LLM 困惑度 | 存内微架构 \+ 轻量 ECC | 检错与纠错解耦 \+ 双缓冲乱序点积旁路 \+ 共享计分板异步回填 | 仅 2.7% CMOS 面积实现零精度损失；加速 16.7–37.9×，能耗降 5.6× |
-| WISER / ECC-DNN / MCFlash (DATE / arXiv '26) | 高磨损 MLC/TLC 状态漂移、权重/通路联合错、片内运算误码 | 编码层 \+ 电压调优 | 权重位翻转避高错态；实数域线性约束联合纠错；动态 VREF 片内运算 | 16K P/E 稳保权重精度；MCFlash 10K P/E 后误码率 \< 0.015% |
-| 大规模推理分级 SDC 防护 (云端/CMX 实践) | 权重高位静默腐败（永久幻觉）与 KV 重试拖垮尾时延 | 系统语义分级契约 | 权重加载强端到端校验和；派生 KV 块轻量检错 \+ 失败直接丢弃重算 | 杜绝静默精度崩塌，同时消除毫秒级软判决重试长尾 |
+| Read Disturb 实证 & 3D CT 治理 (POMACS '26 / TCAD) | 热权重/RAG 循环读引爆读干扰、Read Retry 与读回收雪崩 | 3 步去 SLC 缓存预处理 \+ 识别 Type-1/2 固件；低 VPASS \+ 前瞻读回收 | 10 厂 15 款 Gen4 TLC/QLC SSD（96–232L），30,000s FIO 压测 | 顺序读均值掉速 22.1%（最差 83.8%，跌至 1 MB/s）；前瞻治理降开销 73% |
+| NVLLM (OoO-ECDP) (arXiv 2026\) | W2W 3D NAND 存内 FFN 面积受限 \+ RBER 拉高困惑度 | 算法 1 检错/纠错解耦乱序点积旁路 \+ 算法 2 位图动态 KV 调度 | 3D-FPIM \+ TSMC 28nm 综合（64 Plane, 100GB/s）；INT8 OPT-30B | 仅 2.7% CMOS 面积零精度损失；加速 16.7–37.9×，能耗降 5.63× |
+| WISER / ECC-DNN / MCFlash (DATE / arXiv '26) | 高磨损状态漂移、存储/通路联合错、片内运算误码 | 权重位翻转避高错态；实数域线性约束 LP 纠错；动态 VREF 片内运算 | 16K P/E MLC；256×784 注入 210 错；COTS 3D FG/CT 10K P/E | 16K P/E 稳保精度；210 错零掉点；MCFlash 10K P/E 误码 \<0.015% |
+| 大规模推理分级 SDC 防护 (云端/CMX 实践) | 权重指数位静默腐败（永久幻觉）与 KV 重试拖垮尾时延 | 权重强端到端校验和；派生 KV 轻量块校验 \+ RRL 快速失败丢弃重算 | vLLM/SGLang \+ CMX G3.5 / 企业级 NVMe SSD 集群 | 杜绝静默精度崩塌，同时消除毫秒级软判决重试长尾 |
 
-**第 10 节研究洞察（从“统一 10⁻¹⁸ 强纠错”迈向“大模型语义分级可靠性”）：**传统块存储将每一字节视为同等不可容错的金融账本，付出巨大 LDPC 面积、Read Retry 尾时延与 Read Reclaim 写放大代价。而大模型工作负载天然具备鲜明的语义分层：静态权重与向量图拓扑极怕高位比特静默翻转和热读干扰（需要低读压/前瞻读回收、端到端校验或 NVLLM 式乱序无损纠错）；动态 KV Cache 则是短寿命派生数据，最适合“轻量检错 \+ 快速失败丢弃重算 \+ 松弛保持期”的软硬协同契约。这一范式转变正在重塑下一代 AI-Native SSD 与 HBF 的纠错电路设计。
+**第 10 节研究洞察（从“统一 10⁻¹⁸ 强纠错”迈向“大模型语义分级可靠性”）：**传统块存储将每一字节视为同等不可容错的金融账本，付出巨大 LDPC 面积、Read Retry 尾时延与 Read Reclaim 写放大代价（如 POMACS '26 实测纯读竟悄悄触发 516 GB 内部写与整秒级卡死）。而大模型工作负载天然具备鲜明的语义分层：静态权重与向量图拓扑极怕高位比特静默翻转和热读干扰（需要低读压/前瞻读回收、端到端校验或 NVLLM 式 2.7% 面积乱序无损纠错）；动态 KV Cache 则是短寿命派生数据，最适合“轻量检错 \+ 快速失败丢弃重算 \+ 松弛保持期”的软硬协同契约。这一范式转变正在重塑下一代 AI-Native SSD 与 HBF 的纠错电路设计。
 
 ## **11. 面向系统架构师的选型框架、商用盘实案对比与开放挑战**
 
@@ -500,7 +599,7 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 **\[17\]** Zheng et al. (SJTU IPADS), "SolidAttention: Low-Latency SSD-based Serving on Memory-Constrained PCs," USENIX FAST '26 (Feb 2026).
 
-**\[18\]** Janus Authors, "Efficient Agentic LLM Serving over SSD-based Sparse KV Storage," arXiv:2609.36938, Sep 2026.
+**\[18\]** He et al. (SJTU & Infrawaves), "Janus: Efficient Agentic LLM Serving over SSD-based Sparse KV Storage," arXiv:2609.36938, Sep 2026.
 
 **\[19\]** Qin et al. (Moonshot AI & Tsinghua), "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving," USENIX FAST '25 (Best Paper).
 
@@ -516,11 +615,11 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 **\[25\]** Jang et al., "Smart-Infinity: Fast Large Language Model Training using Near-Storage Processing on a Real System," IEEE HPCA '24.
 
-**\[26\]** "Leveraging High-Bandwidth Flash for High-Throughput LLM Inference," arXiv:2607.10186, Jul 2026.
+**\[26\]** Wang et al. (ICT CAS), "FlashAccel: Leveraging High-Bandwidth Flash for High-Throughput LLM Inference," arXiv:2607.10186, Jul 2026.
 
-**\[27\]** LoomKV: "Lossless KV Cache Compression from GPU Memory to SSD for LLM Serving," arXiv:2611.32954, Nov 2026; Hao et al., "AITurbo: Fast Cloud Storage for AI Jobs via Grouped I/O API," USENIX FAST '26.
+**\[27\]** Zhu et al. (ECNU & ZTE), "LoomKV: Lossless KV Cache Compression from GPU Memory to SSD for LLM Serving," arXiv:2611.32954, Nov 2026; Hao et al., "AITurbo: Fast Cloud Storage for AI Jobs via Grouped I/O API," USENIX FAST '26.
 
-**\[28\]** Gandalf Authors, "Flash Shall Not Die! Increasing Flash Storage Lifetime for KV Cache Offloading," arXiv:2610.30791, Oct 2026.
+**\[28\]** Irawan, Du, Gunawi, Jiang et al. (UChicago / TensorMesh / Samsung), "Gandalf: Flash Shall Not Die! Increasing Flash Storage Lifetime for KV Cache Offloading," arXiv:2610.30791, Oct 2026.
 
 **\[29\]** HiFC Authors, "HiFC: High-efficiency Flash-based KV Cache Swapping for Scaling Long-Context LLM Serving," 2025/2026.
 
@@ -528,13 +627,13 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 **\[31\]** Deng et al., "KVNAND: Efficient On-Device Large Language Model Inference Using DRAM-Free In-Flash Computing," arXiv:2512.03608, Dec 2025.
 
-**\[32\]** "LLM Inference in a Flash! (Sparse Dictionary KV Coding & Compute-in-Flash)," arXiv:2609.16161, Sep 2026.
+**\[32\]** Zhao, Gholami, Keutzer et al. (UC Berkeley), "LLM Inference in a Flash! (Sparse Dictionary KV Coding & Compute-in-Flash)," arXiv:2609.16161, Sep 2026.
 
-**\[33\]** "Experimental Study on System-Level Performance Impact of Read Disturbance in Modern SSDs," arXiv:2608.14073, Aug 2026.
+**\[33\]** Park, Mutlu, Lee et al. (POSTECH & ETH Zurich), "Experimental Study on System-Level Performance Impact of Read Disturbance in Modern SSDs," ACM POMACS / SIGMETRICS '26 (arXiv:2608.14073, Aug 2026).
 
 **\[34\]** Chun et al. / Ha et al., "Read Disturb and Reliability: The Complete Story for 3D CT NAND Flash" & Retention-Correlated Read Disturb Mitigation, IEEE TCAD / Storage Systems.
 
-**\[35\]** NVLLM Authors, "NVLLM: A 3D NAND-Centric Architecture Enabling Edge on-Device LLM Inference (OoO-ECDP)," arXiv:2604.25699, Apr/Aug 2026.
+**\[35\]** Hao, Shan et al. (Southeast University), "NVLLM: A 3D NAND-Centric Architecture Enabling Edge on-Device LLM Inference (OoO-ECDP)," arXiv:2604.25699v2, Apr/Aug 2026.
 
 **\[36\]** Jang & Ko (Samsung Electronics & SKKU), "WISER: Deep Neural Network Weight-bit Inversion for State Error Reduction in MLC NAND Flash," DATE '21.
 
@@ -544,19 +643,4 @@ NAND 闪存的物理访问颗粒度呈现“读小于等于页、写按页组对
 
 **\[39\]** Industry SDC & AI Storage Reliability Guidelines (Model Weight Load Checksum & CMX G3.5 KV Tier Per-Block Integrity Verification), 2026.
 
-*超低时延与主流 3D NAND 闪存介质技术综述（Survey 版 v10）  •  基于公开论文、原厂披露与实测数据整理（2026 年 12 月）*  
-
-
-[image1]: figures/fig1_bandwidth_latency.png
-
-[image2]: figures/fig2_iops_endurance.png
-
-[image3]: figures/fig1_tr_mechanism.png
-
-[image4]: figures/fig_4k_breakdown.png
-
-[image5]: figures/fig5_tail_latency.png
-
-[image6]: figures/fig4_cost_latency.png
-
-[image7]: figures/fig7_llm_nand_landscape.png
+*超低时延与主流 3D NAND 闪存介质技术综述（Survey 版 v11）  •  含 17 篇 LLM-on-NAND 论文公式/算法/实验复现级剖析（2026 年 12 月）*
