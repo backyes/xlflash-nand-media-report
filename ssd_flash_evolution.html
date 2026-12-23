@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSD 与 Flash 核心指标演进曲线 (2008–2027)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1 space-y-2 min-w-0">
+    <!-- Single compact control row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div id="tabs" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+        <button data-tab="bandwidth" class="tab-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">带宽演进</button>
+        <button data-tab="latency" class="tab-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">时延分叉</button>
+        <button data-tab="iops" class="tab-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">IOPS与堆叠</button>
+        <button data-tab="endurance" class="tab-btn px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer">寿命与块膨胀</button>
+      </div>
+      <div class="flex items-center gap-1.5 text-xs shrink-0">
+        <span class="text-[var(--muted-foreground)]">坐标:</span>
+        <button id="scaleToggle" class="px-2 py-0.5 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-80 cursor-pointer font-mono">对数 Log</button>
+      </div>
+    </div>
+
+    <!-- Chart canvas container -->
+    <div id="chartWrap" class="relative w-full min-w-0" style="height: 295px;">
+      <canvas id="chartCanvas" class="block w-full h-full"></canvas>
+      <div id="tooltip" class="hidden pointer-events-none absolute z-10 px-2.5 py-1.5 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] shadow-md text-xs leading-snug max-w-[260px]"></div>
+    </div>
+
+    <!-- Compact legend + 1-line dynamic takeaway -->
+    <div id="legend" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)] pt-0.5"></div>
+    <div id="takeaway" class="text-xs text-[var(--muted-foreground)] border-t border-[var(--card-border)] pt-1.5 leading-relaxed"></div>
+  </div>
+
+  <script>
+    const YEARS = [2008, 2010, 2012, 2014, 2016, 2018, 2019, 2021, 2022, 2024, 2025, 2026, 2027];
+    const ERAS = [
+      { start: 2008, end: 2013.5, label: '2D 平面 + SATA 时代' },
+      { start: 2013.5, end: 2022.5, label: '3D NAND + NVMe 普及期' },
+      { start: 2022.5, end: 2027, label: '键合 + PCIe 5/6 AI 内存化' }
+    ];
+
+    const CHARTS = {
+      bandwidth: {
+        yLabel: '带宽 / 速率 (MB/s 或 MT/s)',
+        defaultLog: true,
+        minLog: 10,
+        maxLog: 50000,
+        takeaway: '核心洞察：18 年间主机顺序带宽暴涨 112×、NAND Die I/O 提升 96×，但单 Die 阵列写吞吐仅提升 ~25×。这一“剪刀差”迫使厂商全面转向 6-Plane、多 Die 堆叠与 pSLC 缓存。',
+        series: [
+          {
+            name: 'SSD 整盘顺序读 (MB/s)',
+            colorVar: '--chart-1',
+            dashed: false,
+            points: [
+              [2008, 250, 'SATA II (Intel X25-M, 50nm MLC)'],
+              [2010, 520, 'SATA III 6Gb/s 触及接口天花板'],
+              [2012, 550, 'SATA III 满速 (25nm MLC)'],
+              [2014, 2200, 'NVMe 1.0 + PCIe 3.0 x4 破局'],
+              [2016, 3500, 'PCIe 3.0 x4 满速 (48L 3D TLC)'],
+              [2019, 6900, 'PCIe 4.0 x4 (96L 3D TLC)'],
+              [2022, 14000, 'PCIe 5.0 x4 首发 (176L/232L TLC)'],
+              [2025, 14800, 'PCIe 5.0 满载 (BiCS8 / G9 TLC)'],
+              [2026, 28000, 'PCIe 6.0 x4 (Micron 9650 / Kioxia GP2)'],
+              [2027, 28000, 'PCIe 6.0 量产；HBF 封装堆叠冲向 TB/s']
+            ]
+          },
+          {
+            name: 'NAND Die I/O 接口 (MT/s)',
+            colorVar: '--chart-2',
+            dashed: false,
+            points: [
+              [2008, 50, 'Legacy / ONFI 1.0'],
+              [2010, 200, 'ONFI 2.2 / Toggle 1.0'],
+              [2012, 400, 'ONFI 3.0 / Toggle 2.0'],
+              [2014, 533, 'ONFI 3.2 / 早期 3D NAND'],
+              [2016, 800, 'ONFI 4.0 / Toggle 3.0'],
+              [2019, 1200, 'ONFI 4.1 / Toggle 4.0'],
+              [2021, 1600, '176L 3D TLC (Toggle 4.0)'],
+              [2022, 2400, 'ONFI 5.0 (Xtacking 3.0 / Micron 232L / V8)'],
+              [2024, 3200, 'Toggle 5.1 (Samsung V9 / BiCS8)'],
+              [2025, 3600, 'ONFI 5.1 / Toggle 6.0 (Micron G9 / BiCS9)'],
+              [2026, 4800, 'BiCS10 / XL-FLASH Gen 3 / SK 375L 演示'],
+              [2027, 4800, '4.8 GT/s 规模商用']
+            ]
+          },
+          {
+            name: '主流单 Die 持续写吞吐 (MB/s)',
+            colorVar: '--chart-4',
+            dashed: true,
+            points: [
+              [2008, 15, '2D 50nm MLC (2-Plane)'],
+              [2010, 25, '2D 25nm MLC'],
+              [2014, 50, '24L–32L 3D MLC (ISSCC)'],
+              [2016, 80, '48L–64L 3D TLC (2-Plane)'],
+              [2019, 130, '96L 3D TLC (4-Plane)'],
+              [2022, 200, '176L–232L TLC (4–6 Plane)'],
+              [2025, 280, '276L–321L TLC (6-Plane)'],
+              [2026, 350, '332L BiCS10 (1×6 Plane CBA)'],
+              [2027, 400, '键合 + 多 Plane 持续提速']
+            ]
+          }
+        ]
+      },
+      latency: {
+        yLabel: '读时延 (µs，越低越快)',
+        defaultLog: true,
+        minLog: 2,
+        maxLog: 220,
+        takeaway: '核心洞察：介质读时延呈明显“双轨分叉”——主流容量线因 2→3→4 bit/cell 一度恶化并徘徊在 35–90 µs，而专用 SCM 线（Z-NAND / XL-FLASH Gen 3）借 16-Plane 与 CBA 下探至 3 µs。',
+        series: [
+          {
+            name: '主流 SSD 整盘 QD1 读 (µs)',
+            colorVar: '--chart-1',
+            dashed: false,
+            points: [
+              [2008, 150, 'SATA II / AHCI 协议栈高开销'],
+              [2010, 120, 'SATA III / AHCI 主流 SSD'],
+              [2014, 85, 'NVMe 取代 AHCI，大幅砍掉协议时延'],
+              [2016, 75, 'PCIe 3.0 企业级 3D TLC'],
+              [2019, 68, 'PCIe 4.0 企业级 TLC'],
+              [2022, 58, 'PCIe 5.0 232L TLC'],
+              [2025, 52, 'PCIe 5.0 BiCS8 / G9 TLC'],
+              [2026, 48, 'PCIe 6.0 主流 TLC SSD'],
+              [2027, 45, 'PCIe 6.0 优化主控 + TLC']
+            ]
+          },
+          {
+            name: '主流 MLC/TLC 介质 tR (µs)',
+            colorVar: '--chart-4',
+            dashed: true,
+            points: [
+              [2008, 45, '2D 50nm MLC'],
+              [2010, 55, '2D 25nm MLC 微缩干扰增加'],
+              [2014, 70, '早期 2D/3D TLC 8态感应耗时攀升'],
+              [2016, 60, '3D CTF 结构改善电荷特性'],
+              [2019, 50, '96L–128L 3D TLC'],
+              [2022, 45, '232L 3D TLC (Center X-DEC / RMG)'],
+              [2025, 40, 'Kioxia BiCS8 / Micron G9 TLC'],
+              [2026, 38, 'CBA 键合高速外围 TLC'],
+              [2027, 35, '新一代键合 TLC']
+            ]
+          },
+          {
+            name: '高密 QLC 介质 tR (µs)',
+            colorVar: '--chart-5',
+            dashed: true,
+            points: [
+              [2018, 140, '初代 64L/96L QLC (16态)'],
+              [2022, 110, '176L 3D QLC'],
+              [2025, 90, 'G9 / 321L 6-Plane QLC'],
+              [2026, 85, '新一代高密 QLC'],
+              [2027, 80, '优化感应电路 QLC']
+            ]
+          },
+          {
+            name: 'ULL SSD 整盘 QD1 读 (µs)',
+            colorVar: '--chart-3',
+            dashed: false,
+            points: [
+              [2017, 10, 'Intel Optane P4800X (3D XPoint)'],
+              [2018, 15, 'Samsung Z-SSD SZ985 (Z-NAND)'],
+              [2021, 15, 'Kioxia FL6 (XL-FLASH Gen 1)'],
+              [2025, 13, 'XL-FLASH Gen 2 PCIe 5.0 / GP1'],
+              [2026, 10, 'Kioxia GP2 目标 (XL-FLASH Gen 3)'],
+              [2027, 9, 'GPU 直连 PCIe 6.0 ULL SSD']
+            ]
+          },
+          {
+            name: 'SLC / SCM 专用介质 tR (µs)',
+            colorVar: '--chart-2',
+            dashed: false,
+            points: [
+              [2008, 22, '传统 2D 独立 SLC'],
+              [2014, 20, '工业级 2D/3D SLC'],
+              [2018, 3.0, 'Samsung Z-NAND (48L 8-Plane SLC)'],
+              [2019, 4.0, 'Kioxia XL-FLASH Gen 1 (<5 µs, 16-Plane)'],
+              [2022, 4.0, 'XL-FLASH Gen 2 SLC (MLC <10 µs)'],
+              [2026, 3.0, 'XL-FLASH Gen 3 (CBA SLC) / zNAND-O'],
+              [2027, 3.0, 'XL-FLASH Gen 3 工程送样']
+            ]
+          }
+        ]
+      },
+      iops: {
+        yLabel: '随机读 IOPS (K) / 3D 堆叠层数 (L)',
+        defaultLog: true,
+        minLog: 20,
+        maxLog: 30000,
+        takeaway: '核心洞察：主流 TLC 单盘 4K IOPS 从 35K 跃升至 ~4.5M（130×）；而 AI 驱动的 512B 细粒度 GP1/GP2 打破传统瓶颈，2027 年达 18M IOPS（远期剑指 1 亿 IOPS）。',
+        series: [
+          {
+            name: 'AI 超高 IOPS 盘 (K IOPS)',
+            colorVar: '--chart-2',
+            dashed: false,
+            points: [
+              [2018, 750, 'Samsung Z-SSD (4KB)'],
+              [2021, 1500, 'Kioxia FL6 XL-FLASH (4KB)'],
+              [2025, 3500, 'PCIe 5.0 定制 XL-FLASH SSD'],
+              [2026, 10000, 'Kioxia GP1 (512B, 10M IOPS)'],
+              [2027, 18000, 'Kioxia GP2 (512B, 18M+ IOPS)']
+            ]
+          },
+          {
+            name: '主流企业级 SSD (4K K IOPS)',
+            colorVar: '--chart-1',
+            dashed: false,
+            points: [
+              [2008, 35, 'Intel X25-M (SATA II)'],
+              [2010, 90, 'SATA III 队列深度上限 (QD32)'],
+              [2014, 450, 'NVMe 多队列 (64K 队列) 释放并发'],
+              [2016, 700, 'PCIe 3.0 企业级 NVMe'],
+              [2019, 1400, 'PCIe 4.0 (Kioxia CM6-V)'],
+              [2022, 2500, 'PCIe 5.0 早期企业盘'],
+              [2025, 3400, 'PCIe 5.0 BiCS8 (Kioxia CM9-R)'],
+              [2026, 4500, 'PCIe 6.0 主流 TLC (Micron 9650 级)'],
+              [2027, 5500, 'PCIe 6.0 成熟企业级 TLC']
+            ]
+          },
+          {
+            name: '3D NAND 量产/前沿层数 (Layers)',
+            colorVar: '--chart-4',
+            dashed: true,
+            points: [
+              [2014, 24, 'Samsung V1 24L (2013年底首发)'],
+              [2016, 48, '48L 3D V-NAND 全面商用'],
+              [2018, 64, '64L / 72L 主流化'],
+              [2019, 96, '96L 双栈起步'],
+              [2021, 176, '176L CuA / PUC 普及'],
+              [2022, 232, 'YMTC Xtacking 3.0 / Micron 232L'],
+              [2024, 286, 'Samsung V9 286L / Micron G9 276L'],
+              [2025, 321, 'SK hynix 321L 三栈量产'],
+              [2026, 332, 'Kioxia BiCS10 332L (Samsung 公布 V10 430L)'],
+              [2027, 430, '400+ 层 BV-NAND/键合量产期']
+            ]
+          }
+        ]
+      },
+      endurance: {
+        yLabel: '原生寿命 (P/E) / 擦除块大小 (MB)',
+        defaultLog: true,
+        minLog: 0.4,
+        maxLog: 300000,
+        takeaway: '核心洞察：2D 平面微缩曾令寿命逼近 1K P/E 红线，3D CTF 架构成功稳住 TLC 3K–5K P/E；但高堆叠使擦除 Block 从 0.5 MB 暴涨至 64–128 MB，显著加重 GC 写放大。',
+        series: [
+          {
+            name: '专用 SLC / XL-FLASH 寿命 (P/E)',
+            colorVar: '--chart-2',
+            dashed: false,
+            points: [
+              [2008, 100000, '2D 50nm 独立 SLC'],
+              [2014, 60000, '2D 1x nm 独立 SLC'],
+              [2018, 80000, '3D Z-NAND SLC'],
+              [2019, 100000, 'XL-FLASH Gen 1 SLC (60 DWPD)'],
+              [2026, 200000, 'XL-FLASH Gen 3 (报道 150K–250K P/E)'],
+              [2027, 200000, 'AI 高写耐久 SCM 级']
+            ]
+          },
+          {
+            name: '主流容量介质原生寿命 (P/E)',
+            colorVar: '--chart-1',
+            dashed: false,
+            points: [
+              [2008, 10000, '2D 50nm MLC'],
+              [2010, 5000, '2D 34nm/25nm MLC'],
+              [2012, 3000, '2D 19nm MLC 寿命下滑'],
+              [2014, 1000, '2D 15nm TLC 触及物理微缩危机'],
+              [2016, 3000, '3D CTF 架构大尺寸单元挽救寿命'],
+              [2019, 3000, '96L 企业级 3D TLC'],
+              [2022, 3000, '232L 企业级 3D TLC (消费级 ~1.5K)'],
+              [2025, 3500, 'RMG + 先进工艺企业级 TLC'],
+              [2027, 3500, '企业级 TLC 稳态 (QLC ~1K)']
+            ]
+          },
+          {
+            name: '主流 TLC 单物理 Block 大小 (MB)',
+            colorVar: '--chart-5',
+            dashed: true,
+            points: [
+              [2008, 0.5, '2D 50nm MLC (512 KB)'],
+              [2010, 2, '2D 25nm MLC (2 MB)'],
+              [2014, 4, '早期 3D 24L–32L (4 MB)'],
+              [2016, 8, '48L–64L 3D TLC (8 MB)'],
+              [2019, 16, '96L–128L 3D TLC (16 MB)'],
+              [2022, 32, '176L–232L 3D TLC (~33 MB)'],
+              [2025, 48, '276L–321L 3D TLC (48–64 MB)'],
+              [2026, 64, '332L+ TLC (QLC 达 128 MB)'],
+              [2027, 72, '大 Block 趋势倒逼 FDP / ZNS 普及']
+            ]
+          }
+        ]
+      }
+    };
+
+    let currentTab = 'bandwidth';
+    let useLog = true;
+    let hoverState = null;
+
+    const canvas = document.getElementById('chartCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrap = document.getElementById('chartWrap');
+    const tooltip = document.getElementById('tooltip');
+    const legendEl = document.getElementById('legend');
+    const takeawayEl = document.getElementById('takeaway');
+    const scaleToggle = document.getElementById('scaleToggle');
+
+    const FALLBACK_COLORS = {
+      '--chart-1': '#2563eb',
+      '--chart-2': '#10b981',
+      '--chart-3': '#8b5cf6',
+      '--chart-4': '#f59e0b',
+      '--chart-5': '#ef4444'
+    };
+
+    function getTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const get = (v, fb) => (s.getPropertyValue(v) || '').trim() || fb;
+      const isLight = document.documentElement.classList.contains('light');
+      return {
+        fg: get('--foreground', isLight ? '#1f2937' : '#e5e7eb'),
+        muted: get('--muted-foreground', isLight ? '#6b7280' : '#9ca3af'),
+        border: get('--card-border', isLight ? '#e5e7eb' : '#374151'),
+        primary: get('--primary', '#2563eb'),
+        primaryFg: get('--primary-foreground', '#ffffff'),
+        eraBg: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.035)',
+        colors: Object.fromEntries(Object.entries(FALLBACK_COLORS).map(([k, fb]) => [k, get(k, fb)]))
+      };
+    }
+
+    function updateTabsUI() {
+      const theme = getTheme();
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.style.backgroundColor = active ? theme.primary : 'transparent';
+        btn.style.color = active ? theme.primaryFg : theme.muted;
+      });
+      scaleToggle.textContent = useLog ? '对数 Log' : '线性 Linear';
+    }
+
+    function formatVal(v) {
+      if (v >= 10000) return (v / 1000).toFixed(0) + 'K';
+      if (v >= 1000) return (v / 1000).toFixed(v % 1000 === 0 ? 0 : 1) + 'K';
+      if (v < 10 && v % 1 !== 0) return v.toFixed(1);
+      return String(v);
+    }
+
+    function getBounds(cfg) {
+      let minV = Infinity, maxV = -Infinity;
+      cfg.series.forEach(s => s.points.forEach(p => {
+        if (p[1] < minV) minV = p[1];
+        if (p[1] > maxV) maxV = p[1];
+      }));
+      if (useLog) {
+        return { minY: cfg.minLog, maxY: cfg.maxLog };
+      }
+      return { minY: 0, maxY: maxV * 1.12 };
+    }
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = wrap.getBoundingClientRect();
+      const W = Math.max(300, rect.width);
+      const H = rect.height || 295;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const theme = getTheme();
+      const cfg = CHARTS[currentTab];
+      const pad = { top: 24, right: 18, bottom: 32, left: 56 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const xMin = 2008, xMax = 2027;
+      const { minY, maxY } = getBounds(cfg);
+
+      const xToPx = x => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+      const yToPx = y => {
+        if (useLog) {
+          const ly = Math.log10(Math.max(y, minY));
+          const lmin = Math.log10(minY);
+          const lmax = Math.log10(maxY);
+          return pad.top + plotH - ((ly - lmin) / (lmax - lmin)) * plotH;
+        }
+        return pad.top + plotH - ((y - minY) / (maxY - minY)) * plotH;
+      };
+
+      // Era shading
+      ctx.font = '12px sans-serif';
+      ERAS.forEach((era, idx) => {
+        const x1 = xToPx(era.start);
+        const x2 = xToPx(era.end);
+        if (idx % 2 === 1) {
+          ctx.fillStyle = theme.eraBg;
+          ctx.fillRect(x1, pad.top, x2 - x1, plotH);
+        }
+        if (idx > 0) {
+          ctx.save();
+          ctx.strokeStyle = theme.border;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x1, pad.top);
+          ctx.lineTo(x1, pad.top + plotH);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (W >= 480) {
+          ctx.fillStyle = theme.muted;
+          ctx.textAlign = 'center';
+          ctx.fillText(era.label, (x1 + x2) / 2, pad.top - 7);
+        }
+      });
+
+      // Y grid & ticks
+      let yTicks = [];
+      if (useLog) {
+        const pMin = Math.floor(Math.log10(minY));
+        const pMax = Math.ceil(Math.log10(maxY));
+        for (let p = pMin; p <= pMax; p++) {
+          const base = Math.pow(10, p);
+          if (base >= minY * 0.99 && base <= maxY * 1.01) yTicks.push(base);
+          if (pMax - pMin <= 2 && base * 3 >= minY && base * 3 <= maxY) yTicks.push(base * 3);
+        }
+      } else {
+        for (let i = 0; i <= 4; i++) yTicks.push((maxY / 4) * i);
+      }
+
+      ctx.font = '12px monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      yTicks.forEach(v => {
+        const py = yToPx(v);
+        if (py < pad.top - 2 || py > pad.top + plotH + 2) return;
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+        ctx.fillStyle = theme.muted;
+        ctx.fillText(formatVal(v), pad.left - 7, py);
+      });
+
+      // X ticks
+      const xTicks = W < 460 ? [2008, 2012, 2016, 2020, 2024, 2027] : [2008, 2010, 2012, 2014, 2016, 2018, 2020, 2022, 2024, 2026, 2027];
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      xTicks.forEach(yr => {
+        const px = xToPx(yr);
+        ctx.fillStyle = theme.muted;
+        ctx.fillText(String(yr), px, pad.top + plotH + 8);
+      });
+
+      // Y axis title
+      ctx.save();
+      ctx.fillStyle = theme.muted;
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      if (W < 480) ctx.fillText(cfg.yLabel, pad.left, pad.top - 5);
+      ctx.restore();
+
+      // Draw series lines & points
+      cfg.series.forEach(s => {
+        const color = theme.colors[s.colorVar];
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        if (s.dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        s.points.forEach((pt, i) => {
+          const px = xToPx(pt[0]);
+          const py = yToPx(pt[1]);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        s.points.forEach(pt => {
+          const px = xToPx(pt[0]);
+          const py = yToPx(pt[1]);
+          ctx.beginPath();
+          ctx.arc(px, py, 3.3, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        });
+      });
+
+      // Hover crosshair
+      if (hoverState) {
+        const px = xToPx(hoverState.year);
+        ctx.save();
+        ctx.strokeStyle = theme.muted;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+        ctx.restore();
+
+        hoverState.matches.forEach(m => {
+          ctx.beginPath();
+          ctx.arc(xToPx(m.pt[0]), yToPx(m.pt[1]), 5.5, 0, Math.PI * 2);
+          ctx.strokeStyle = theme.fg;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        });
+      }
+
+      // Legend & Takeaway
+      legendEl.innerHTML = cfg.series.map(s => {
+        const c = theme.colors[s.colorVar];
+        const lineStyle = s.dashed
+          ? `border-top: 2px dashed ${c};`
+          : `border-top: 2.5px solid ${c};`;
+        return `<span class="inline-flex items-center gap-1.5"><span style="display:inline-block;width:16px;height:0;${lineStyle}"></span><span>${s.name}</span></span>`;
+      }).join('');
+      takeawayEl.textContent = cfg.takeaway;
+    }
+
+    function handlePointer(e) {
+      const rect = wrap.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const pad = { top: 24, right: 18, bottom: 32, left: 56 };
+      const plotW = rect.width - pad.left - pad.right;
+      if (mx < pad.left || mx > rect.width - pad.right || my < pad.top || my > rect.height - pad.bottom) {
+        hoverState = null;
+        tooltip.classList.add('hidden');
+        draw();
+        return;
+      }
+
+      const hoverYear = 2008 + ((mx - pad.left) / plotW) * (2027 - 2008);
+      const cfg = CHARTS[currentTab];
+      const theme = getTheme();
+
+      // Find nearest distinct milestone year across all series
+      let allYears = new Set();
+      cfg.series.forEach(s => s.points.forEach(p => allYears.add(p[0])));
+      let bestYear = null, bestDist = Infinity;
+      allYears.forEach(yr => {
+        const d = Math.abs(yr - hoverYear);
+        if (d < bestDist) { bestDist = d; bestYear = yr; }
+      });
+
+      const matches = [];
+      cfg.series.forEach(s => {
+        const pt = s.points.find(p => p[0] === bestYear);
+        if (pt) matches.push({ series: s, pt });
+      });
+
+      hoverState = { year: bestYear, matches };
+      draw();
+
+      const rows = matches.map(m => {
+        const c = theme.colors[m.series.colorVar];
+        return `<div class="mt-1"><span style="color:${c};font-weight:600;">● ${m.series.name.split(' ')[0]}: ${formatVal(m.pt[1])}</span><div class="text-[var(--muted-foreground)]">${m.pt[2]}</div></div>`;
+      }).join('');
+      tooltip.innerHTML = `<div class="font-semibold font-mono border-b border-[var(--card-border)] pb-0.5">${bestYear} 年里程碑</div>${rows}`;
+      tooltip.classList.remove('hidden');
+
+      const tw = tooltip.offsetWidth || 220;
+      const th = tooltip.offsetHeight || 90;
+      let left = mx + 14;
+      if (left + tw > rect.width - 6) left = mx - tw - 14;
+      let top = Math.max(8, Math.min(my - th / 2, rect.height - th - 8));
+      tooltip.style.left = Math.max(6, left) + 'px';
+      tooltip.style.top = top + 'px';
+    }
+
+    canvas.addEventListener('mousemove', handlePointer);
+    canvas.addEventListener('mouseleave', () => {
+      hoverState = null;
+      tooltip.classList.add('hidden');
+      draw();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTab = btn.dataset.tab;
+        useLog = CHARTS[currentTab].defaultLog;
+        hoverState = null;
+        tooltip.classList.add('hidden');
+        updateTabsUI();
+        draw();
+      });
+    });
+
+    scaleToggle.addEventListener('click', () => {
+      useLog = !useLog;
+      updateTabsUI();
+      draw();
+    });
+
+    window.addEventListener('themechange', () => {
+      updateTabsUI();
+      draw();
+    });
+
+    new ResizeObserver(() => draw()).observe(wrap);
+    updateTabsUI();
+    draw();
+  </script>
+</body>
+</html>
