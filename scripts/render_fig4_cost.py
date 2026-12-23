@@ -266,7 +266,7 @@ html = f"""<!DOCTYPE html>
 <body>
 <div id="fig" class="figure-card">
   <div class="fig-header">
-    <div class="fig-title">图 4：各形态单位成本预估与“成本–时延”帕累托边界（2026 年 12 月基准）</div>
+    <div class="fig-title">图 5：各形态单位成本预估与“成本–时延”帕累托边界（2026 年 12 月基准）</div>
     <div class="fig-sub">综合 TrendForce、MemoryIndex、Silicon Analysts 2026 Q4 数据与产业链 BOM 估算</div>
   </div>
   <div class="grid">

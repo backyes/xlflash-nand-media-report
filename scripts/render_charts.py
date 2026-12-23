@@ -93,7 +93,7 @@ html = r"""<!DOCTYPE html>
 
 <div id="fig1" class="figure-card">
   <div class="fig-header">
-    <div class="fig-title">图 2：SSD 与 Flash 带宽“剪刀差”与读时延“双轨分叉”演进曲线（2008–2027）</div>
+    <div class="fig-title">图 1：SSD 与 Flash 带宽“剪刀差”与读时延“双轨分叉”演进曲线（2008–2027）</div>
     <div class="fig-sub">对数纵坐标（Log Scale）  •  基于公开原厂数据与 ISSCC / FMS 披露整理</div>
   </div>
   <div class="panels">
@@ -115,7 +115,7 @@ html = r"""<!DOCTYPE html>
 
 <div id="fig2" class="figure-card">
   <div class="fig-header">
-    <div class="fig-title">图 3：单盘 IOPS 拐点跃迁、3D 堆叠与“寿命企稳 vs. 擦除块膨胀”曲线（2008–2027）</div>
+    <div class="fig-title">图 2：单盘 IOPS 拐点跃迁、3D 堆叠与“寿命企稳 vs. 擦除块膨胀”曲线（2008–2027）</div>
     <div class="fig-sub">对数纵坐标（Log Scale）  •  展现 512B AI 细粒度拐点与 3D 堆叠隐性代价</div>
   </div>
   <div class="panels">
