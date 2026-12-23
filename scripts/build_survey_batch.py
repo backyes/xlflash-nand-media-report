@@ -137,7 +137,7 @@ ops = [
     # Survey Roadmap box
     callout(
         "综述阅读导览（Structure）：",
-        "第 1 节回顾 2008–2027 历史演进与核心矛盾（图 1–2，表 1）；第 2 节建立介质分类体系与四维工程指标（表 2–3）；第 3 节深入芯片物理层拆解 3 µs 降延机理，并横向剖析各介质单次 4KB 请求的基础时延组成与特长（图 3–4，表 4–5）；第 4 节横评全球五大原厂路线图（表 6）；第 5 节聚焦商业 SSD 长尾时延行业水位与 P99.9 ≤ 100–200 µs 全栈攻关（图 5，表 7–8）；第 6 节量化 2026 年底成本与 DDR4/DDR5/HBM 层级 TCO（图 6，表 9）；第 7 节给出架构选型指南与开放挑战；第 8 节汇总参考文献与公开数据源。",
+        "第 1 节回顾 2008–2027 历史演进与核心矛盾（图 1–2，表 1）；第 2 节建立介质分类体系与四维工程指标（表 2–3）；第 3 节深入芯片物理层拆解 3 µs 降延机理，并横向剖析各介质单次 4KB 请求的基础时延组成与特长（图 3–4，表 4–5）；第 4 节横评全球五大原厂路线图（表 6）；第 5 节聚焦商业 SSD 长尾时延行业水位与 P99.9 ≤ 100–200 µs 全栈攻关（图 5，表 7–8）；第 6 节量化 2026 年底成本与 DDR4/DDR5/HBM 层级 TCO（图 6，表 9）；第 7 节给出架构选型指南、Kioxia XL-FLASH 与华为 PCIe 5.0 企业盘（HWE72P453T8L007N）实案对比（表 10）与开放挑战；第 8 节汇总参考文献与公开数据源。",
         bg="#e8f0fe",
         label_color="#1a73e8",
         font_size=9.5,
@@ -356,7 +356,45 @@ ops = [
     get(117), # Scenario B
     get(118), # Scenario C
 
-    h3("7.2 2027 年关键跟踪节点与开放挑战（Open Challenges）"),
+    h3("7.2 典型商用盘实案对比：Kioxia XL-FLASH vs. 华为 HWE72P453T8L007N（3.84TB Gen5 TLC）"),
+    p(
+        "为将前文的介质分类、4KB 时延拆解与长尾 SLA 框架落地到具体硬件选型，本节选取一块实机识别到的华为企业级 NVMe SSD——VID/SSVID = 0x19e5、型号 HWE72P453T8L007N、固件 1073、NVMe 2.0、容量 3.84 TB（约 3.49 TiB）、当前命名空间 512B LBA（支持 4KB LBA）、9 档电源状态（25W–9W）、警告/临界温度 83°C/85°C、Volatile Write Cache Not Present——与 Kioxia XL-FLASH（FL6 商业盘与 Gen 3 / GP2 路线）进行逐项对标。依据华为企业盘编码规则（对照前代 PCIe 4.0 ES3500P V6 型号 HWE62P44...）及官方规格核验，HWE72P453T8L007N 属于华为第 7 代 PCIe 5.0 × 4 / NVMe 2.0 读密集型 3D TLC 企业盘（对应华为 OceanDisk 300P PCIe 5.0 3.84 TB 1 DWPD 规格族：工作温限 0–83°C、顺序读/写 14,800/8,200 MB/s、4K 随机读/写 3,000K/350K IOPS、QD1 读/写 58/7 µs）。",
+        space_below=6,
+    ),
+    p(
+        "表 10 从底层介质、接口协议、4KB 读写时延、长尾 SLA、寿命与成本六个维度系统对比两者的本质定位差异：",
+        space_below=6,
+    ),
+    {
+        "op": "insert-table",
+        "table_data": [
+            ["对比维度", "华为 HWE72P453T8L007N\n(OceanDisk 300P PCIe 5.0 级，3.84TB)", "Kioxia XL-FLASH（整盘与介质）\nFL6 (Gen1/PCIe 4.0) → GP2 (Gen3/PCIe 6.0)"],
+            ["产品层级与核心定位", "高性能通用/读密集型 3D TLC 企业盘（1 DWPD，7% OP）；面向数据中心常规热温数据、高带宽读与数据库主存盘。", "存储级内存（SCM）专用超低时延闪存；面向 AI KV Cache、向量索引热层、金融/数据库 WAL 日志等严苛尾时延层。"],
+            ["底层介质与物理颗粒度", "主流 3D TLC（3 bit/cell）；16KB 物理页、4–6 Plane、One-Shot 大页组合写、24–64 MB 大擦除块。", "专用 SLC（Gen 2 可选 MLC）；16-Plane 短线重构、原生 4KB 物理页（Gen 3 专项优化 512B）、1–4 MB 小擦除块。"],
+            ["接口协议与功耗/温控", "PCIe 5.0 × 4 / NVMe 2.0；25W 峰值包络（平均 18W，<5W Idle），9 档电源（25W–9W）；警告 83°C / 临界 85°C。", "FL6：PCIe 4.0 × 4 / NVMe 1.4（14–19W）；GP2：PCIe 6.0 × 4 / NVMe 2.x（面向 GPU 直连高速链路）。"],
+            ["4KB 随机读基础时延 (QD1)", "官方标称 58 µs（典型 Gen5 TLC 水平，其中介质 tR ~40 µs 占约 70%）。", "FL6 整盘 29 µs（Gen1 tR ~4 µs）；Gen 3 介质 tR 3 µs，整盘预期 ~10–15 µs（轮询）。读时延快 2–5×。"],
+            ["4KB 写时延与 VWC=0 语义", "官方标称 7 µs（PLP 保护写缓存 ACK）；真实 3D TLC 后端落盘 tPROG 350–1,200 µs，稳态 4K 随机写 350K IOPS。", "FL6 标称 8 µs（PLP ACK）；真实介质 tPROG 仅 30–75 µs（4KB 原生页无合并），稳态写反压极轻。"],
+            ["长尾时延 (P99.9 稳态)", "纯读低-中 QD 可守 ~120–200 µs；70/30 混合稳态下受 3.84TB 较小 Die 数与 7% OP 制约，P99.9 跃升至 0.9–2+ ms。", "依托宽窗口 SLC、几乎无 Read Retry 与 16-Plane 极低冲突，混合读写稳态 P99.9 可原生逼近/守住 100–200 µs。"],
+            ["顺序带宽与峰值 IOPS", "14,800 MB/s 读 / 8,200 MB/s 写；4K 随机读 3.0M IOPS。顺序带宽显著强于旧代 PCIe 4.0 FL6。", "FL6：1.5M 读 / 400K 写 IOPS；未来 GP2（PCIe 6.0）：28 GB/s 与 18M+ IOPS（512B 细粒度）。"],
+            ["寿命、容量与 2026 年底成本", "1 DWPD（5 年约 7 PBW）；容量 3.84TB（同族可达 30.72TB）；企业级 TLC 约 $220–$320/TB（单盘约 $850–$1,250）。", "50–60 DWPD（写耐久高 50–60×）；单盘多为 800GB–3.2TB；约 $1,000–$1,800/TB（每 TB 贵 4–6×，但按每 PB 写入成本仅 1/5–1/10）。"],
+        ],
+        "table_header_bg_color": "#e8f0fe",
+        "table_header_text_color": "#1a73e8",
+        "table_header_bold": True,
+        "table_font_family": "Roboto",
+        "table_font_size": 8.2,
+        "table_border_color": "#dadce0",
+        "table_border_width": 0.5,
+    },
+    callout(
+        "针对 HWE72P453T8L007N 实机 NVMe 参数的三项关键工程解读：",
+        "（1）“无易失写缓存（VWC Not Present）”并非没有写缓存——恰恰相反，该盘配备了企业级硬件掉电保护（PLP），板载 DRAM 写缓存在断电时可安全落盘，因此协议层声明为非易失（VWC = 0），主机无需频繁下发 NVMe Flush，这也是其 QD1 写时延低至 7 µs 的原因；（2）512B LBA vs. 4KB LBA 务必重格式化——当前命名空间运行在 512B 逻辑块下，对 16KB 物理页 / 4KB 映射粒度的 3D TLC 盘极易在非对齐小写入时诱发控制器内部 RMW（读-改-写），生产上线前建议优先执行 nvme format 切换至 4KB LBA（而 XL-FLASH Gen 3 才在物理层专门优化了 512B 读取）；（3）9 档电源（25W–9W）与 83°C/85°C 温控——PCIe 5.0 满载功耗高，9 档电源用于精细化功耗封顶与动态降频，高密机箱需保证风道充足，避免逼近 83°C 警告线触发热节流破坏尾时延；同时 3.84TB 1 DWPD 定位读密集，若需写密集或严苛混合 P99.9，应搭配 XL-FLASH 热层（或至少选用 3 DWPD 混合型大容量版）。",
+        bg="#e6f4ea",
+        label_color="#137333",
+        font_size=9.5,
+    ),
+
+    h3("7.3 2027 年关键跟踪节点与开放挑战（Open Challenges）"),
     get(119), # 2027 tracking callout
     {
         "op": "rich-text",
@@ -407,11 +445,12 @@ ops = [
     ref_item("[13]", "COLA: \"Enabling Low-latency Reads for Flash-based SSDs via Code-Level Optimization,\" DAC '26; Micron, \"Why latency in mainstream data center SSDs matters\" & \"FDP and Latency Monitor\" technical blogs, 2024."),
     ref_item("[14]", "Commercial Benchmarks & Specs: ServeTheHome (Kioxia CM9-R Oct 2026, XD8 Dec 2026, Phison Pascari X201P Dec 2026, DapuStor X2900P Aug 2023); Tom's Hardware (Kioxia CD9P-R Dec 2026); DapuStor X5900P / R5100; Intel Optane P5800X Brief; Solidigm D7-PS1010 / D5-P5336; Kioxia FL6."),
     ref_item("[15]", "Market & Pricing Trackers (2025–2026): TrendForce, MemoryIndex, Silicon Analysts (NAND 1Tb TLC / 2Tb QLC Die, DDR4 EOL spot/contract inversion, DDR5 RDIMM, HBM3E/HBM4 ASP guidance, Dec 2026)."),
+    ref_item("[16]", "Huawei Enterprise, \"OceanDisk 300P Superior-Performance SSD Specifications (PCIe 5.0 × 4, NVMe 2.0, 3D TLC, 3.84 TB 1 DWPD: 14,800/8,200 MB/s, 3,000K/350K IOPS, 58/7 µs QD1, 0–83°C),\" e.huawei.com, 2026."),
 
     {"op": "horizontal-rule"},
     {
         "op": "append",
-        "text": "超低时延与主流 3D NAND 闪存介质技术综述（Survey 版 v8）  •  基于公开论文、原厂披露与实测数据整理（2026 年 12 月）",
+        "text": "超低时延与主流 3D NAND 闪存介质技术综述（Survey 版 v9）  •  基于公开论文、原厂披露与实测数据整理（2026 年 12 月）",
         "alignment": "CENTER",
         "font_size": 8,
         "text_color": "#9aa0a6",
@@ -420,9 +459,9 @@ ops = [
     },
 ]
 
-# Sanity check: ensure all 9 tables are present
+# Sanity check: ensure all 10 tables are present
 tables = [o for o in ops if o["op"] == "insert-table"]
-assert len(tables) == 9, f"Expected 9 tables, got {len(tables)}"
+assert len(tables) == 10, f"Expected 10 tables, got {len(tables)}"
 
 with open(OUT_JSON, "w", encoding="utf-8") as f:
     json.dump(ops, f, ensure_ascii=False, indent=2)
