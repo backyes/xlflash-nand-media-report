@@ -88,6 +88,14 @@ REF_DB = {
     "smfs2026": "Supermemory Research, \"SMFS: Memory as a Filesystem (xAFS & Long-Horizon Agent Memory Evaluation),\" May 2026.",
     "engram2026": "Cheng, Tian, Zeng, Dai, Liang et al. (Peking Univ. & DeepSeek-AI), \"Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models (Engram),\" arXiv:2601.07372v2, Jan/Jul 2026.",
     "strata2026": "Niko1221 / Strata Open-Source Project, \"Strata: Consumer-Hardware MoE & SSD N-gram/Engram Lookup LLM Runtime (v0.2.x, Qwen3.8-Flash-Next / DeepSeek-V4.1-Flash),\" GitHub, Sep–Dec 2026.",
+
+    # --- Chapter 13: NAND Latency & Granularity Physics, CBA, ECC & Subpage Foundations ---
+    "cai2017ieee": "Y. Cai, S. Ghose, E. F. Haratsch, Y. Luo & O. Mutlu, \"Error Characterization, Mitigation, and Recovery in Flash-Memory-Based Solid-State Drives,\" Proceedings of the IEEE, vol. 105, no. 9, pp. 1666–1704, Sep 2017 (arXiv:1706.08642).",
+    "tagami2023cba": "M. Tagami (Kioxia), \"CMOS Directly Bonded to Array (CBA) Technology for Future 3D Flash Memory,\" IEEE IEDM '23; K. Yanagidaira et al. (Kioxia & SanDisk), \"A 1Tb 3b/cell 3D-Flash Memory with a 29%-Improved-Energy-Efficiency Read Operation and 4.8Gb/s Power-Isolated Low-Tapped-Termination I/Os,\" IEEE ISSCC '25, Paper 30.2, pp. 506–507, Feb 2025.",
+    "retrelax2012": "R.-S. Liu, C.-L. Yang & W. Wu, \"Optimizing NAND Flash-Based SSDs via Retention Relaxation,\" USENIX FAST '12, Feb 2012.",
+    "luo2018early": "Y. Luo, S. Ghose, Y. Cai, E. F. Haratsch & O. Mutlu, \"Improving 3D NAND Flash Memory Lifetime by Tolerating Early Retention Loss and Process Variation,\" ACM SIGMETRICS / POMACS '18 (arXiv:1807.05140).",
+    "ldpcssd2013": "K. Zhao, W. Zhao, H. Sun, T. Zhang, X. Zhang & N. Zheng, \"LDPC-in-SSD: Making Advanced Error Correction Codes Work Effectively in Solid State Drives,\" USENIX FAST '13, pp. 243–256, Feb 2013.",
+    "subpage2018": "M. Kang, W. Lee & S. Kim (KAIST), \"Subpage-Aware Solid State Drive for Improving Lifetime and Performance,\" IEEE Transactions on Computers (TC), vol. 67, no. 10, pp. 1492–1505, Oct 2018.",
 }
 
 # Dynamic order-of-first-appearance numbering
@@ -892,10 +900,111 @@ body_ops = [
         "在 KV Cache、Engram 静态查表与 Agent 文件系统记忆共存的异构集群中，若能通过 NVMe/CXL 协议显式传递对象语义（只读查表 vs. 短寿可重算 KV vs. 持久化文档），可在不换介质的前提下大幅压低编程应力、Read Retry 尾时延与读干扰开销。",
         space_below=8,
     ),
+
+    # ==========================================================================
+    # Chapter 13 (NEW STANDALONE BEGINNER TUTORIAL): QLC / TLC / SLC / XL-FLASH
+    # Latency Reduction & Access Granularity Refinement (Theory + Design + Refs)
+    # ==========================================================================
+    h2("13. 入门专题：QLC、TLC、SLC 与 XL-FLASH 降低时延与细化访存颗粒度的理论基础与技术设计分析"),
+    p(
+        "本章专为刚接触闪存芯片物理与 SSD 底层架构的工程师及初学者设计，系统承接前文第 2–3 节的介质参数与第 7–11 节的大模型细粒度/低时延诉求，从晶体管电荷物理、阵列 RC 电路与纠错编码（ECC）的理论原点出发，逐层拆解两大核心命题：（1）闪存为什么天生“读得不如 DRAM 快”且“一次必须读一大块”？（2）针对 QLC、TLC、SLC 与 XL-FLASH 四类主流介质，下一代如何因地制宜推进“降时延”与“细化访存颗粒度”的技术改造？"
+    ),
+    callout(
+        "初学者阅读导引（先记住一个核心类比）：",
+        "可以把一颗 NAND 闪存单元（Cell）想象成一只“装电子的微型水杯”，水杯里电子越多，晶体管导通所需的阈值电压（Vth）就越高。读数据本质上是“拿不同刻度的标尺去量水位”；而同一行成千上万只水杯被同一根水平金属管（字线 Wordline）串联在一起——传统阵列一开闸就得同时量完一整行 16 KB 的全部水杯，这正是高读时延与粗访存颗粒度的物理根源。",
+        bg="#e0f2f1",
+        label_color="#00695c",
+    ),
+
+    h3("13.1 物理理论基础：电荷水位、RC 延迟平方律与“三层颗粒度锁死”机理"),
+    bullet_item(
+        "理论一 — 每单元比特数决定“量水位次数（N_ref）”与噪声余量：",
+        f"单个存储单元存储的比特越多，单比特成本越低，但读取越慢且抗干扰能力越弱 {C('cai2017ieee')}：（a）SLC 与 XL-FLASH（1 bit/cell）仅有“空杯 1 / 满杯 0”2 档水位，只需 1 个参考电压 Vref 比对 1 次即可出结果，水位间隔宽达数伏特；（b）TLC（3 bit/cell）需区分 2³ = 8 档水位，设置 7 个参考电压门槛（通过 1-3-3 或 2-3-2 格雷码分页感测，不同页需比对 1–3 次），典型裸读 tR 升至 45–65 µs；（c）QLC（4 bit/cell）需区分 2⁴ = 16 档水位，设置高达 15 个电压门槛（平均每页比对 3–4 次），相邻水位安全窗口被压窄至百毫伏级，稍受电荷泄漏或读干扰影响即触发多轮重读（Read Retry），tR 达到 100–160 µs {C('cai2017ieee', 'readretry2021', 'readdisturb2026')}。",
+    ),
+    bullet_item(
+        "理论二 — 读时延四段公式与分布式 RC 平方律：",
+        f"一次完整的裸介质读操作 tR 由四个串行物理阶段构成：tR = t_WL斜坡 + t_BL预充 + N_ref × t_感测 + t_泄放传输 {C('kouchi2020', 'tagami2023cba')}。其中字线建立（含数百层非选字线充电）与位线预充严格受制于分布式 RC 延迟定律：τ ∝ R_wire × C_wire ∝ L²（L 为导线长度）。随着 3D NAND 堆叠突破 300 层，Kioxia 在 ISSCC '25 实证指出非选字线（Unselected WL）充电已成为推高读时延与读能耗的主导因素 {C('tagami2023cba')}。这也从物理上解释了为何同样是 1-bit 读取，借用 TLC 长位线阵列的伪 SLC（pSLC）读时延卡在 15–25 µs，而截短位线的 Kioxia 第一至三代 XL-FLASH 可压低至 3–4 µs {C('kouchi2020', 'xlflash3_2026')}。",
+    ),
+    bullet_item(
+        "理论三 — 写/擦物理不对称为何引爆混合长尾：",
+        f"写入不能一次性高压灌满电子（易过冲越界），必须采用“增量步进脉冲编程（ISPP）”逐级施加脉冲并验证水位，导致 TLC 页编程 tPROG 达 600–900 µs、QLC 超 2–3 ms；擦除则必须对整个物理块（Block，16–64 MB）统一加高压，耗时 tBERS 达 3–10 ms {C('cai2017ieee')}。当长耗时写/擦操作在 Die 内不可打断时，后续到达的微秒级读请求被迫阻塞排队，直接制造毫秒级尾延 {C('suspend2012')}。",
+    ),
+    bullet_item(
+        "理论四 — 访存颗粒度为何被死锁在 16 KB 物理页与 4 KB 最小读？",
+        f"初学者常见疑问：为何主机只需从 Engram 表或 Agent 文件读取 512B，SSD 却搬运 4–16 KB？这由三层刚性锁共同造成：（1）阵列锁（16 KB 物理页）：一条字线横穿约 131,072 个单元（16 KB 数据 + ECC 校验位），字线一加压整行同步导通，整排感测放大器全开；（2）纠错锁（2–4 KB ECC 码字）：TLC/QLC 原生误码率较高，强 LDPC 纠错通常以 2–4 KB 为码字单位，少读字节便无法译码 {C('ldpcssd2013')}；（3）协议与写放大锁：传统 NVMe 面向 4 KB 块优化，且 Kang 等人在 IEEE TC 实证指出 16 KB 物理页下子页写占比最高可达 61%，极易诱发额外读改写（RMW）与片内碎片 {C('subpage2018')}。",
+    ),
+
+    h3("13.2 降低读/写时延的四大通用底层技术设计机制"),
+    bullet_item(
+        "降延机制 1 — 阵列切片、超短位线与双边字线驱动（按 L² 削减 RC 延迟）：",
+        f"将贯通整颗 Die 的长字线/位线切分为短子段，并在字线左右两端部署双边协同驱动器（Dual-Side WL Driver），等效将信号传播距离 L 减半，依据 τ ∝ L² 可把字线 RC 建立时间砍掉约 75%；结合非选字线电位摆幅压缩技术（Kioxia ISSCC '25 实证降低 tR 约 4 µs / 10% 并提升读能效 29%），直接压缩物理感测前导耗时 {C('kouchi2020', 'tagami2023cba')}。",
+    ),
+    bullet_item(
+        "降延机制 2 — CBA 混合键合与 16–96 Plane 高并发架构：",
+        f"通过 CBA（CMOS directly Bonded to Array）晶圆键合将译码器、页缓冲器与高压泵等外围逻辑全部移至存储阵列正下方，解除外围面积瓶颈，使单 Die 独立 Plane 数量从传统 4 个跃升至 16–96 个 {C('tagami2023cba', 'flashaccel2026')}，同步缩短单 Plane 走线（降单次 tR）与放大多请求并发度（降排队时延）。",
+    ),
+    bullet_item(
+        "降延机制 3 — 快页分级映射与亚微秒硬件 P/E 挂起恢复：",
+        f"利用 TLC/QLC 格雷码分页特性（如 Lower Page 仅需 1 次 Vref 比对），固件可将热元数据/热索引优先映射至快页；同时在 Die 与控制器状态机落地细粒度编程/擦除挂起恢复（P/E Suspend/Resume，USENIX FAST '12 奠基机制可将平均读时延降 50%–75% 且写开销 < 4%），演进至下一代 ≤ 5–10 µs 级原子挂起彻底消除写/擦阻塞读长尾 {C('suspend2012', 'cola2026')}。",
+    ),
+    bullet_item(
+        "降延机制 4 — 弹性保持期短脉冲编程与 AI 位级非对称 ECC：",
+        f"Liu 等人（USENIX FAST '12）率先证明，面向仅留存数小时至数天的瞬态数据放宽保持期（Retention Relaxation），增大 ISPP 步进脉冲可获得 1.8×–5.7× 写响应提速 {C('retrelax2012')}，高度契合大模型活跃 KV Cache；在读路径则结合动态读电压校准（ReMAR/ReNAC，ACM SIGMETRICS '18）减少 Read Retry {C('luo2018early', 'readretry2021')}，并针对 AI 张量低位尾数（LSB）引入非对称容错机制旁路耗时数百微秒的软判决重读 {C('nvllm2026', 'eccdnn2026')}。",
+    ),
+
+    h3("13.3 细化访存颗粒度（16 KB → 512B–2KB）的四大核心设计机制"),
+    bullet_item(
+        "细粒度机制 1 — 分段字线局部开关与选择性子页感测（Selective Sub-Page Sensing）：",
+        "利用局部传输门开关将 16 KB 物理字线切分为 4–16 个独立子段（1 KB–4 KB），并对下方感测放大器分组供电。读取 512B/1KB 小数据时仅闭合目标子段开关与对应位线预充，其余 85%–93% 子阵列休眠，同时达成“有效读取粒度细化 4×–16×”与“单次读动态功耗下降 50%–75%”。",
+    ),
+    bullet_item(
+        "细粒度机制 2 — 短码字与两级分层 ECC（Hierarchical Short-Codeword ECC）：",
+        f"打破 4 KB 大码字限制 {C('ldpcssd2013')}：（a）在原始误码率极低的 SLC/XL-FLASH 上直接采用 512B–1KB 轻量 BCH 或极短块长 LDPC，实现“读 512B 即独立纠错”；（b）在误码率较高的 TLC/QLC 上设计“两级分层 LDPC”——常态下每个 2 KB 子块用独立硬判决码字即时返回，仅在寿命末期硬判决失败的极低概率事件下，才读取整页执行联合软判决兜底。",
+    ),
+    bullet_item(
+        "细粒度机制 3 — 读写颗粒度物理与系统解耦（Write-Coalesced, Read-Fine-Grained）：",
+        f"结合 Subpage-Aware SSD 思想与现代 FDP/PLP 写日志 {C('subpage2018', 'fdp2026')}：写路径在掉电保护非易失缓冲（MRAM/SLC）中聚合凑齐 16 KB–256 KB 大块顺序落盘（消除子页 RMW 并将 WAF 压至 ≤ 1.1×）；读路径则完全脱离大页束缚，原生按 512B–2KB 子页精准抽读。",
+    ),
+    bullet_item(
+        "细粒度机制 4 — 64B 缓存行底座与 NVMe Row-Read 变长行读协议：",
+        f"面向 DeepSeek Engram 稀疏查表、Strata SSD 按行读取与 AgentFS/SMFS 小文件检索 {C('engram2026', 'strata2026', 'fsmem2026', 'smfs2026')}，在 CBA 底座或控制器内嵌 64B–2KB SRAM 行缓存（支持 CXL.mem 64B 缓存行直访），并在 NVMe 协议层扩展变长行读与片上多哈希聚包命令（Scatter-Gather Row-Read），将数十路 512B 随机小读合并为一次高效总线事务。",
+    ),
+
+    h3("13.4 QLC、TLC、SLC 与 XL-FLASH 差异化改进路线全景拆解"),
+    p(
+        "四类介质的比特密度、噪声余量与成本定位差异悬殊，必须采取差异化而非一刀切的技术改造。图 8 面向初学者直观串联了电荷水位、RC 时延公式、分段子页感测原理与四类介质的演进阶梯，表 16 系统对比四类介质的物理边界、核心设计手段与 2030 年量化目标："
+    ),
+    p("图 8 面向初学者直观图解闪存读时延（Vth 水位比对 + RC 延迟公式）与细粒度感测原理，并给出 QLC → TLC → SLC → XL-FLASH 四级介质的差异化改造阶梯。", font_size=9.3, italic=True, text_color="#5f6368", space_above=4, space_below=6),
+
+    bullet_item(
+        "① QLC（4-bit/cell）— 守住 PB 级极致密度，以“快页分级 + 分层子块 ECC + 近存过滤”间接降延细粒度：",
+        f"16 档极窄水位决定了 QLC 无法强行追求微秒级裸 tR。最优路径为：（a）降延侧采用快页分级映射（热索引进 Lower 快页）+ 动态读电压漂移校准（ReMAR/ReNAC）减少 Retry {C('luo2018early', 'readretry2021')} + 硬件 P/E 挂起 + 大容量 pSLC 写吸收，将裸 tR 由 100–160 µs 压至 65–90 µs、混载 P99.9 降至 250–400 µs；（b）细粒度侧采用 2–4 KB 分层子块硬判决 ECC + 通道级近存 Top-K 过滤（InstAttention 思路 {C('instinfer2025')}），不损密度即可将系统级有效 RAF 从 16× 降至 2×–4×。",
+    ),
+    bullet_item(
+        "② TLC（3-bit/cell）— AI 确定性主力盘，主攻“100–200 µs 混载 SLA + 2 KB 子页感测”：",
+        f"作为数据中心绝对主力，TLC 需在成本与确定性间取得最优平衡：（a）降延侧依托 CBA 16–32 Plane 缩短字线、双边驱动与非选 WL 降摆幅技术 {C('tagami2023cba')}，将裸 tR 由 45–65 µs 压至 25–35 µs；叠加弹性短保持期写区 {C('retrelax2012')}、标配 PLP 非易失写日志（补齐如华为 HWE72P453T8L007N 等无易失写缓存盘同步小写入短板 {C('huawei2026')}）与亚微秒 P/E 挂起，将 70/30 混载 P99.9 锁入 100–200 µs；（b）细粒度侧部署 2 KB 分段位线局部感测 + 2 KB 独立硬判决 LDPC 子码字，淘汰 512B 读改写税，压低 RAF ≤ 1.5×。",
+    ),
+    bullet_item(
+        "③ 标准 SLC（1-bit/cell）— 摆脱 pSLC 寄生负担，构建“6–10 µs + 1 KB 子页”高并发基底：",
+        f"当前大量商用“SLC 盘”实为 TLC 阵列跑 1-bit 的伪 SLC（pSLC），虽降至 1 次 Vref 比对，却仍背负 TLC 长位线的高 RC 电容（tR 15–25 µs）。下一代应转向独立中等短位线 SLC 阵列 + 16–32 Plane + 低 Vpass 抗 10⁹ 热读偏压 {C('ctdisturb2025')}，把裸 tR 压至 6–10 µs；并凭借极低原生误码率匹配 1 KB 短码 BCH/LDPC 与 1 KB 子页局部感测，成为 HBF 3D 堆叠 {C('flint2026', 'flashaccel2026')} 与企业盘 PLP 写日志池的最佳基底。",
+    ),
+    bullet_item(
+        "④ XL-FLASH（专用超低时延 SLC）— 冲击 1.5–2.0 µs 物理极限与 512B 缓存行级直读：",
+        f"Kioxia 第三代 XL-FLASH 已借短位线、16 Plane 与 4 KB 小页达成 3 µs 读时延 {C('kouchi2020', 'xlflash3_2026')}。下一代突破焦点转向字线斜坡建立、感测判决与 ECC 译码耗时：通过 CBA 下置更密子区块双边驱动 + 超短位线 + 32–64 Plane + 单周期硬件短码译码，将裸 tR 推向 1.5–2.0 µs；颗粒度进一步切分为 512B–1KB 原生 Sub-Page 局部感测并与 512B 极短码 ECC 一一对应，结合 CXL.mem 64B 缓存与片上多哈希聚包，达成热命中 ≤ 180–250 ns、未命中混载 P99.9 ≤ 20–35 µs 与小粒度 RAF ≈ 1.0–1.2× 的准内存体验 {C('beluga2026', 'engram2026')}。",
+    ),
+
+    p("表 16：QLC、TLC、SLC 与 XL-FLASH 降低时延与细化访存颗粒度的理论约束、设计方案与 2030 目标全景对比", font_size=10.0, bold=True, text_color="#065A82", space_above=6, space_below=3),
+    std_table([
+        ["介质类型", "核心物理约束（初学者速览）", "降时延核心技术设计", "细化访存颗粒度设计", "2026 基准 → 2030 演进目标", "面积/成本代价与最优定位"],
+        ["QLC\n(4-bit/cell)", "16 档水位、最多 15 次 Vref；间隔极窄易 Retry；强依赖长码 LDPC", "快页分级放置热索引；动态读电压校准（ReMAR）防 Retry；硬件 P/E 挂起 + pSLC 写吸收", "2–4 KB 分层子块硬判决 ECC + 全页软判决兜底；通道近存 Top-K 过滤等效降 RAF", "tR: 100–160µs → 65–90µs\n混载 P99.9: 250–400µs\n有效粒度: 16KB → 2–4KB", "代价极低（<5% 面积增）；PB 级冷语料、冷 Prefix 归档、Checkpoint"],
+        ["TLC\n(3-bit/cell)", "8 档水位（1-3-3 映射）；tPROG 长（600–900µs）；混写易爆 GC 长尾", "CBA 16–32 Plane 双边驱动与非选 WL 降摆幅；弹性短保持期降 tPROG 35%；PLP 日志 + 挂起", "2 KB 分段位线局部感测 + 2 KB 独立硬判决 LDPC 子码字；写侧 GroupWrite 解耦", "tR: 45–65µs → 25–35µs\n混载 P99.9 ≤ 100–200µs\n有效粒度: 4KB → 2KB（RAF≤1.5×）", "代价适中（~8–12% 面积增）；AI-Capacity 确定性主力盘"],
+        ["标准 SLC\n(1-bit/cell)", "仅 2 档水位 1 次 Vref；但传统 pSLC 借用 TLC 长位线，RC 电容高", "独立短位线 SLC 阵列（摆脱 pSLC）；16–32 Plane；10⁹ 抗读干扰偏压；读绝对抢占", "利用低误码率原生配 1 KB 短码 BCH/LDPC + 1 KB 子页局部感测（省电 60%+）", "tR: 15–25µs → 6–10µs\n混载 P99.9 ≤ 50–80µs\n有效粒度: 4KB → 1KB 子页", "成本约为 TLC 3–4×；HBF 3D 堆叠基底、企业盘 PLP 写日志池"],
+        ["XL-FLASH\n(超低延 SLC)", "Gen3 已达 3 µs；剩余瓶颈为字线斜坡建立、感测判决与 ECC 译码时间", "超短子区块位线 + CBA 32–64 Plane 双边驱动 + 单周期硬件短码译码 + CXL 64B 缓存", "512B–1KB 原生 Sub-Page 局部感测 + 512B 极短码 ECC 一一对应 + 片上哈希行聚包", "tR: 3–5µs → 1.5–2.0µs\n混载 P99.9 ≤ 20–35µs\n有效粒度: 4KB → 512B（RAF≤1.2×）", "成本约为 TLC 5–8×（仍远低于 DRAM）；AI-SCM、活跃 KV、Engram 热表"],
+    ], font_size=7.6),
 ]
 
 # ==============================================================================
-# Build Section 13 (Auto-ordered References) & Appendix A (Paper Index by Object)
+# Build Section 14 (Auto-ordered References) & Appendix A (Paper Index by Object)
 # ==============================================================================
 # Sanity check: ensure EVERY key in REF_DB has been cited in body_ops!
 uncited_keys = [k for k in REF_DB if k not in CITE_NUM]
@@ -906,7 +1015,7 @@ total_refs = len(CITE_ORDER)
 # Replace roadmap placeholder with exact verified counts
 roadmap_op = callout(
     "综述阅读导览（Structure）：",
-    f"第 1 节回顾 2008–2027 历史演进与核心矛盾（图 1–2，表 1）；第 2 节建立介质分类体系与四维工程指标（表 2–3）；第 3 节深入芯片物理层拆解 3 µs 降延机理，并横向剖析各介质单次 4KB 请求的基础时延组成与特长（图 3–4，表 4–5）；第 4 节横评全球五大原厂路线图（表 6）；第 5 节聚焦商业 SSD 长尾时延行业水位与 P99.9 ≤ 100–200 µs 全栈攻关（图 5，表 7–8）；第 6 节量化 2026 年底成本与 DDR4/DDR5/HBM 层级 TCO（图 6，表 9）；第 7–10 节分四章系统深挖大模型（LLM）下沉至 NAND 闪存的四维学术论文——长尾/Prefix/冷 KV（图 7，表 10）、权重卸载/带宽与 HBF（表 11）、写寿命与热冷分层（表 12）、可靠性/读干扰与容错（表 13）；第 11 节拓展至跨介质与跨对象前沿——CXL 内存池化/PNM、Agent 文件系统记忆与 DeepSeek Engram / Strata 稀疏查表（表 14）；第 12 节给出选型指南、华为 PCIe 5.0 商用盘实案对比（表 15）与开放挑战；第 13 节汇总全文精确对齐的 {total_refs} 篇参考文献；附录 A（表 A-1）按六大存储对象提供全景论文速查索引。",
+    f"第 1 节回顾 2008–2027 历史演进与核心矛盾（图 1–2，表 1）；第 2 节建立介质分类体系与四维工程指标（表 2–3）；第 3 节深入芯片物理层拆解 3 µs 降延机理，并横向剖析各介质单次 4KB 请求的基础时延组成与特长（图 3–4，表 4–5）；第 4 节横评全球五大原厂路线图（表 6）；第 5 节聚焦商业 SSD 长尾时延行业水位与 P99.9 ≤ 100–200 µs 全栈攻关（图 5，表 7–8）；第 6 节量化 2026 年底成本与 DDR4/DDR5/HBM 层级 TCO（图 6，表 9）；第 7–10 节分四章系统深挖大模型（LLM）下沉至 NAND 闪存的四维学术论文——长尾/Prefix/冷 KV（图 7，表 10）、权重卸载/带宽与 HBF（表 11）、写寿命与热冷分层（表 12）、可靠性/读干扰与容错（表 13）；第 11 节拓展至跨介质与跨对象前沿——CXL 内存池化/PNM、Agent 文件系统记忆与 DeepSeek Engram / Strata 稀疏查表（表 14）；第 12 节给出选型指南、华为 PCIe 5.0 商用盘实案对比（表 15）与开放挑战；第 13 节增设面向初学者的独立入门专题，从物理理论基础出发深度解析 QLC、TLC、SLC 与 XL-FLASH 降低时延与细化访存颗粒度的电路、阵列与 ECC 技术设计（图 8，表 16）；第 14 节汇总全文精确对齐的 {total_refs} 篇参考文献；附录 A（表 A-1）按六大存储对象提供全景论文速查索引。",
     bg="#e8f0fe",
     label_color="#1a73e8",
     font_size=9.4,
@@ -914,7 +1023,7 @@ roadmap_op = callout(
 body_ops = [roadmap_op if x == "__ROADMAP_PLACEHOLDER__" else x for x in body_ops]
 
 refs_ops = [
-    h2(f"13. 参考文献与公开资料来源（References，共 {total_refs} 篇，与正文 1:1 对齐）"),
+    h2(f"14. 参考文献与公开资料来源（References，共 {total_refs} 篇，与正文 1:1 对齐）"),
     p("以下按正文首次出现顺序严格编号，汇总本综述引用的全部学术论文、原厂公开披露、第三方实测基准与开源运行时：", font_size=9.4, space_below=4, text_color="#5f6368"),
 ]
 for idx, key in enumerate(CITE_ORDER, start=1):
@@ -957,22 +1066,23 @@ appendix_rows = [
     # 6. Cross-Object & Engram / N-gram Lookup
     ["跨对象联合\n/ Engram 稀疏表", "Engram (Conditional Memory)\n(DeepSeek-AI/PKU · arXiv '26)", "GPU HBM + Host DRAM (+SSD 缓存)", "词表压缩 + 多头哈希 + RMSNorm 门控 + U 型 MoE 分配律；确定性 PCIe 预取 100B 表开销 <3%", f"11.3.1 {C('engram2026')}"],
     ["跨对象联合\n/ Engram 稀疏表", "Strata 开源运行时\n(GitHub Niko1221 · 2026)", "12GB GPU + 64GB RAM + NVMe SSD", "VRAM 驻热专家/KV + DRAM 跑冷专家原位 CPU 算 + SSD 按行读 28.8 GB N-gram 表（29–94 tok/s）", f"11.3.2 {C('strata2026')}"],
-    # 7. Reliability, Read Disturb & FDP/SLA Foundations
+    # 7. Reliability, Read Disturb, Media Physics & Granularity Foundations
     ["可靠性 / 读干扰\n/ 介质基础", "Read Disturb Study & NVLLM\n(POMACS '26 / arXiv '26)", "15 款商用 Gen4 SSD / W2W 3D NAND", "实证顺序读干扰掉速 22–84% 与 516 GB 隐式写；NVLLM OoO-ECDP 仅 2.7% 面积实现零损纠错", f"10.2.1–2 {C('readdisturb2026', 'nvllm2026')}"],
     ["可靠性 / 读干扰\n/ 介质基础", "NVMe FDP & 长尾全栈基础\n(FAST/SOSP/ASPLOS/DAC)", "商用 PM9D3a FDP / XL-FLASH / 云盘", "RUH 隔离（13 行改动 WAF→1.0、P99.99 −77%）；P/E Suspend、IODA、TinyTailFlash、RISTRETTO", f"5.3, 9.2.5 {C('fdp2026', 'aliyun2026', 'ioda2021', 'readretry2021')}"],
+    ["介质物理与细粒度\n入门奠基文献", "NAND 物理/CBA/LDPC/子页奠基\n(Proc.IEEE/IEDM/ISSCC/FAST/TC)", "QLC / TLC / SLC / XL-FLASH 阵列", "Vth 分布与纠错综述、CBA 与非选 WL 降摆幅（ISSCC '25）、保持期放宽（1.8–5.7×）、LDPC 渐进感测、子页写解耦", f"13.1–4 {C('cai2017ieee', 'tagami2023cba', 'retrelax2012', 'luo2018early', 'ldpcssd2013', 'subpage2018')}"],
 ]
 
 appendix_ops = [
     h2("附录 A：大模型存储与闪存介质核心论文全景索引（按存储对象分类）"),
     p(
-        "为便于系统架构师与研究人员按具体存储对象快速查阅，表 A-1 将本综述第 5 节与第 7–11 节深度剖析的全部重点论文与开源运行时按六大存储对象类别（模型权重、KV Cache/CXL、Prefix 共享 KV、冷 KV/Attention 状态、Agent 文件系统记忆、Engram/Strata 稀疏查表）及底层可靠性基础分类汇总，并给出精确的正文章节锚点与参考文献编号：",
+        "为便于系统架构师与研究人员按具体存储对象快速查阅，表 A-1 将本综述第 5 节、第 7–11 节及第 13 节深度剖析的全部重点论文与开源运行时按六大存储对象类别及底层可靠性/介质物理基础分类汇总，并给出精确的正文章节锚点与参考文献编号：",
         space_below=6,
     ),
-    std_table(appendix_rows, font_size=7.6),  # Table A-1 (16th table)
+    std_table(appendix_rows, font_size=7.6),  # Table A-1 (17th table)
     {"op": "horizontal-rule"},
     {
         "op": "append",
-        "text": f"超低时延与主流 3D NAND 闪存介质技术综述（Survey 版 v12）  •  全量 {total_refs} 篇参考文献严格对齐  •  含附录 A 全景索引（2026 年 12 月）",
+        "text": f"超低时延与主流 3D NAND 闪存介质技术综述（Survey 版 v13）  •  新增第 13 章 QLC/TLC/SLC/XL-FLASH 理论入门专题  •  全量 {total_refs} 篇参考文献严格对齐（2026 年 12 月）",
         "alignment": "CENTER",
         "font_size": 8,
         "text_color": "#9aa0a6",
@@ -987,7 +1097,7 @@ ops = body_ops + refs_ops + appendix_ops
 # Strict Automated Audit Assertions (Tables, Citations, Headings)
 # ==============================================================================
 tables = [o for o in ops if o["op"] == "insert-table"]
-assert len(tables) == 16, f"Expected 16 tables (15 main + Appendix A-1), got {len(tables)}"
+assert len(tables) == 17, f"Expected 17 tables (16 main + Appendix A-1), got {len(tables)}"
 
 # Audit every [n] citation in body + appendix against Section 13 [1..total_refs]
 body_and_app = body_ops + appendix_ops
