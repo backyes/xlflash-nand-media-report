@@ -229,7 +229,7 @@ FIG10_HTML = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><
   }}
 </style></head><body>
   <div class="hdr">
-    <div class="hdr-t">图 10：通用（非 AI-Native）SSD 盘体全架构解剖与 1995–2024 事务驱动演进里程碑全景</div>
+    <div class="hdr-t">图 6：通用（非 AI-Native）SSD 盘体全架构解剖与 1995–2024 事务驱动演进里程碑全景</div>
     <div class="hdr-s">Survey v14 · 第 14 章：硬件四级并行拓扑、FTL 五大子系统与三十年经典研究节点</div>
   </div>
 
