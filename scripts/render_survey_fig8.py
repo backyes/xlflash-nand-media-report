@@ -110,7 +110,7 @@ HTML = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><style>
   }
 </style></head><body>
   <div class="hdr">
-    <div class="hdr-title">图 8：入门图解——闪存读时延（Vth 水位 + RC 延迟）与访存颗粒度（分段子页感测）原理及四类介质改进阶梯</div>
+    <div class="hdr-title">图 9：入门图解——闪存读时延（Vth 水位 + RC 延迟）与访存颗粒度（分段子页感测）原理及四类介质改进阶梯</div>
     <div class="hdr-sub">面向初学者的物理直觉与微架构改造总览</div>
   </div>
 
@@ -242,7 +242,7 @@ HTML = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><style>
 
   <div class="foot">
     <span>核心启示：降低时延靠“减 Vref 比对 + 短导线砍 RC + 挂起不阻塞”，细化颗粒度靠“分段子页感测 + 短码分级 ECC + 读写颗粒解耦”。</span>
-    <span>NAND Flash Survey v13 · Fig. 8</span>
+    <span>NAND Flash Survey v14 · Fig. 9</span>
   </div>
 </body></html>
 """

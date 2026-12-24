@@ -170,7 +170,7 @@ html = r"""<!DOCTYPE html>
 <body>
 <div id="fig" class="figure-card">
   <div class="fig-header">
-    <div class="fig-title">图 3：一次 NAND 读操作（tR）的四阶段耗时拆解与 XL-FLASH 底层降延机制</div>
+    <div class="fig-title">图 4：一次 NAND 读操作（tR）的四阶段耗时拆解与 XL-FLASH 底层降延机制</div>
     <div class="fig-sub">参考 Kioxia ISSCC/JSSC 2020（Kouchi et al.）与 2026 Gen 3 CBA 公开披露示意</div>
   </div>
   <div class="grid">
