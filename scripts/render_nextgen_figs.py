@@ -293,7 +293,7 @@ FIG3_HTML = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><s
   .swatch {{ width: 14px; height: 14px; border-radius: 3px; display: inline-block; }}
 </style></head><body>
   <div class="hdr">
-    <div class="hdr-title">图 4：六大 AI 存储对象对下一代 SSD 八大硬件改进方向的优先级热力矩阵</div>
+    <div class="hdr-title">图 5：六大 AI 存储对象对下一代 SSD 八大硬件改进方向的优先级热力矩阵</div>
     <div class="hdr-sub">依据对象访问粒度、读写比、热读频次与延迟敏感度量化分级</div>
   </div>
   <table>
@@ -388,7 +388,7 @@ FIG3_HTML = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><s
   </div>
   <div class="foot">
     <span>设计洞察：不存在单一介质通吃六类对象；将“高频写（②⑤）”与“超高频热读（①③⑥）”物理与机制解耦是下一代架构核心。</span>
-    <span>AI-Native SSD Whitepaper · Fig. 4</span>
+    <span>AI-Native SSD Whitepaper · Fig. 5</span>
   </div>
 </body></html>
 """
@@ -437,7 +437,7 @@ FIG4_HTML = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><s
   }}
 </style></head><body>
   <div class="hdr">
-    <div class="hdr-title">图 5：2026 基准 → 2030 目标：下一代 SSD 三大分化形态量化演进路线图</div>
+    <div class="hdr-title">图 6：2026 基准 → 2030 目标：下一代 SSD 三大分化形态量化演进路线图</div>
     <div class="hdr-sub">告别“通用一盘走天下”：面向 AI 内存层级分化为超低时延盘、HBF 高带宽盘与确定性大容量盘</div>
   </div>
   <div class="cols">
@@ -536,7 +536,7 @@ FIG4_HTML = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><s
   </div>
   <div class="foot">
     <span>基准对照：2026 基准盘综合 Kioxia XL-FLASH Gen2/3、早期 HBF 样片及华为 HWE72P453T8L007N 等 Gen5 TLC 实测/规格数据。</span>
-    <span>AI-Native SSD Whitepaper · Fig. 5</span>
+    <span>AI-Native SSD Whitepaper · Fig. 6</span>
   </div>
 </body></html>
 """
