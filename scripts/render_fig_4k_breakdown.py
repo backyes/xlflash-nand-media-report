@@ -231,7 +231,7 @@ html = f'''<!DOCTYPE html>
 </head>
 <body>
   <div class="header">
-    <div class="title">图 5：各介质形态单次 4KB 请求基础时延拆解（端到端读组成 vs. 写双口径）</div>
+    <div class="title">图 7：各介质形态单次 4KB 请求基础时延拆解（端到端读组成 vs. 写双口径）</div>
     <div class="subtitle">基准：QD1 无冲突理想路径（SPDK 轮询 vs. 内核中断参照）</div>
   </div>
   <div class="grid">

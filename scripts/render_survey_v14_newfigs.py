@@ -74,7 +74,7 @@ FIG3_HTML = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><s
   .pr-right strong {{ color: #202124; }}
 </style></head><body>
   <div class="hdr">
-    <div class="hdr-t">图 3：NAND 闪存第一性原理因果树——从四大晶体管/阵列物理公理推导五大核心工程难点</div>
+    <div class="hdr-t">图 5：NAND 闪存第一性原理因果树——从四大晶体管/阵列物理公理推导五大核心工程难点</div>
     <div class="hdr-s">Survey v14 · 第 2.6 节：本质物理约束决定系统级上限</div>
   </div>
   <div class="main">
@@ -229,7 +229,7 @@ FIG10_HTML = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><
   }}
 </style></head><body>
   <div class="hdr">
-    <div class="hdr-t">图 6：通用（非 AI-Native）SSD 盘体全架构解剖与 1995–2024 事务驱动演进里程碑全景</div>
+    <div class="hdr-t">图 8：通用（非 AI-Native）SSD 盘体全架构解剖与 1995–2024 事务驱动演进里程碑全景</div>
     <div class="hdr-s">Survey v14 · 第 14 章：硬件四级并行拓扑、FTL 五大子系统与三十年经典研究节点</div>
   </div>
 
