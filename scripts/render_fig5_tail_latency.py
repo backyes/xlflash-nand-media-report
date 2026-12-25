@@ -264,7 +264,7 @@ html = f'''<!DOCTYPE html>
 </head>
 <body>
   <div class="header">
-    <div class="title">图 9：商业企业级 SSD 长尾时延行业水位与 P99.9 ≤ 100–200 µs 时延预算拆解</div>
+    <div class="title">图 10：商业企业级 SSD 长尾时延行业水位与 P99.9 ≤ 100–200 µs 时延预算拆解</div>
     <div class="subtitle">基准：2025–2026 公开实测（STH / Tom's Hardware / 厂商白皮书）</div>
   </div>
   <div class="grid">

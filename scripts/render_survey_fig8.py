@@ -110,7 +110,7 @@ HTML = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><style>
   }
 </style></head><body>
   <div class="hdr">
-    <div class="hdr-title">图 12：入门图解——闪存读时延（Vth 水位 + RC 延迟）与访存颗粒度（分段子页感测）原理及四类介质改进阶梯</div>
+    <div class="hdr-title">图 13：入门图解——闪存读时延（Vth 水位 + RC 延迟）与访存颗粒度（分段子页感测）原理及四类介质改进阶梯</div>
     <div class="hdr-sub">面向初学者的物理直觉与微架构改造总览</div>
   </div>
 

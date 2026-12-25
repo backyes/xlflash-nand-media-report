@@ -175,7 +175,7 @@ html = '''<!DOCTYPE html>
 </head>
 <body>
   <div class="header">
-    <div class="title">图 11：大模型（LLM）负载映射到 NAND 闪存的四维学术研究全景与代表论文矩阵</div>
+    <div class="title">图 12：大模型（LLM）负载映射到 NAND 闪存的四维学术研究全景与代表论文矩阵</div>
     <div class="subtitle">覆盖 FAST / SOSP / OSDI / MICRO / HPCA / ACL / IEEE CAL / arXiv（2024–2026）</div>
   </div>
 
